@@ -20,6 +20,8 @@ vi.mock('../slices/dashboard', () => ({
 
 vi.mock('../slices/accounts/components', () => ({
   AccountList: () => <div data-testid="account-list">Account List</div>,
+  AccountListContainer: () => <div data-testid="account-list">Account List</div>,
+  AccountFormContainer: () => <div data-testid="account-form">Account Form</div>,
   AccountForm: () => <div data-testid="account-form">Account Form</div>,
 }));
 
@@ -33,12 +35,17 @@ vi.mock('../slices/transaction/components/TransactionList', () => ({
 
 vi.mock('../slices/budget/components', () => ({
   BudgetOverview: () => <div data-testid="budget-overview">Budget Overview</div>,
+  BudgetOverviewContainer: () => <div data-testid="budget-overview">Budget Overview</div>,
+  BudgetFormContainer: () => <div data-testid="budget-form">Budget Form</div>,
+  BudgetAlertsContainer: () => <div data-testid="budget-alerts">Budget Alerts</div>,
   BudgetForm: () => <div data-testid="budget-form">Budget Form</div>,
   BudgetAlerts: () => <div data-testid="budget-alerts">Budget Alerts</div>,
 }));
 
 vi.mock('../slices/goals/components', () => ({
   GoalForm: () => <div data-testid="goal-form">Goal Form</div>,
+  GoalFormContainer: () => <div data-testid="goal-form">Goal Form</div>,
+  GoalProgressContainer: () => <div data-testid="goal-progress">Goal Progress</div>,
   GoalProgress: () => <div data-testid="goal-progress">Goal Progress</div>,
 }));
 
@@ -49,6 +56,18 @@ vi.mock('../slices/reports/components', () => ({
 
 vi.mock('../slices/testing/components/TestDashboard', () => ({
   TestDashboard: () => <div data-testid="test-dashboard">Test Dashboard</div>,
+}));
+
+vi.mock('../slices/transaction/components/TransactionFormContainer', () => ({
+  TransactionFormContainer: () => <div data-testid="transaction-form">Transaction Form</div>,
+}));
+
+vi.mock('../slices/transaction/components/TransactionListContainer', () => ({
+  TransactionListContainer: () => <div data-testid="transaction-list">Transaction List</div>,
+}));
+
+vi.mock('../app/ServiceIntegration', () => ({
+  ServiceProvider: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
 describe('App Component', () => {
@@ -76,7 +95,7 @@ describe('App Component', () => {
   it('navigates to accounts tab', async () => {
     render(<App />);
     
-    const accountsTab = screen.getByRole('button', { name: /accounts/i });
+    const accountsTab = screen.getByRole('tab', { name: /accounts/i });
     fireEvent.click(accountsTab);
     
     await waitFor(() => {
@@ -89,7 +108,7 @@ describe('App Component', () => {
   it('navigates to transactions tab', async () => {
     render(<App />);
     
-    const transactionsTab = screen.getByRole('button', { name: /transactions/i });
+    const transactionsTab = screen.getByRole('tab', { name: /transactions/i });
     fireEvent.click(transactionsTab);
     
     await waitFor(() => {
@@ -102,7 +121,7 @@ describe('App Component', () => {
   it('navigates to budgets tab', async () => {
     render(<App />);
     
-    const budgetsTab = screen.getByRole('button', { name: /budgets/i });
+    const budgetsTab = screen.getByRole('tab', { name: /budgets/i });
     fireEvent.click(budgetsTab);
     
     await waitFor(() => {
@@ -116,7 +135,7 @@ describe('App Component', () => {
   it('navigates to goals tab', async () => {
     render(<App />);
     
-    const goalsTab = screen.getByRole('button', { name: /goals/i });
+    const goalsTab = screen.getByRole('tab', { name: /goals/i });
     fireEvent.click(goalsTab);
     
     await waitFor(() => {
@@ -129,7 +148,7 @@ describe('App Component', () => {
   it('navigates to reports tab', async () => {
     render(<App />);
     
-    const reportsTab = screen.getByRole('button', { name: /reports/i });
+    const reportsTab = screen.getByRole('tab', { name: /reports/i });
     fireEvent.click(reportsTab);
     
     await waitFor(() => {
@@ -142,7 +161,7 @@ describe('App Component', () => {
   it('navigates to testing tab', async () => {
     render(<App />);
     
-    const testingTab = screen.getByRole('button', { name: /testing/i });
+    const testingTab = screen.getByRole('tab', { name: /testing/i });
     fireEvent.click(testingTab);
     
     await waitFor(() => {
@@ -184,19 +203,19 @@ describe('App Component', () => {
     expect(screen.getByText('Financial Dashboard')).toBeInTheDocument();
     
     // Navigate to accounts
-    fireEvent.click(screen.getByRole('button', { name: /accounts/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /accounts/i }));
     await waitFor(() => {
       expect(screen.getByText('Manage your financial accounts and track balances')).toBeInTheDocument();
     });
     
     // Navigate to transactions
-    fireEvent.click(screen.getByRole('button', { name: /transactions/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /transactions/i }));
     await waitFor(() => {
       expect(screen.getByText('Track your income and expenses')).toBeInTheDocument();
     });
     
     // Navigate back to dashboard
-    fireEvent.click(screen.getByRole('button', { name: /dashboard/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /dashboard/i }));
     await waitFor(() => {
       expect(screen.getByText('Financial Dashboard')).toBeInTheDocument();
     });
