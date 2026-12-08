@@ -205,24 +205,17 @@ describe('AccountForm', () => {
     it('should show loading state during submission', async () => {
       renderWithProvider();
 
-      // Fill form
-      fireEvent.change(screen.getByLabelText(/account name/i), { 
-        target: { value: 'New Account' } 
-      });
-      fireEvent.change(screen.getByLabelText(/initial balance/i), { 
-        target: { value: '500' } 
-      });
+      fireEvent.change(screen.getByLabelText(/account name/i), { target: { value: 'New Account' } });
+      fireEvent.change(screen.getByLabelText(/initial balance/i), { target: { value: '500' } });
 
-      // Submit form
+      // Defer the service call so the in-flight state is observable; a mock that
+      // resolves immediately never renders it.
       mockAddAccount.mockReturnValue(new Promise(() => {}) as never);
       fireEvent.click(screen.getByText('Create Account'));
 
-      await waitFor(() => {
-        expect(screen.getByText('Saving...')).toBeInTheDocument();
-      });
-
-      // Defer resolution so the submitting state is observable (the real service
-      // is async; an immediately-resolved mock skips the loading render entirely).
+      // Exact name: /saving/i also matches the "Savings Account" type button
+      const submitButton = await screen.findByRole('button', { name: 'Saving...' });
+      expect(submitButton).toBeDisabled();
     });
   });
 
