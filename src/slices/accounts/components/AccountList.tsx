@@ -502,14 +502,19 @@ export function AccountList({
       {/* Delete Confirmation Modal */}
       {confirmDelete.isOpen && confirmDelete.account && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-account-title"
+            className="bg-white rounded-lg shadow-xl w-full max-w-md"
+          >
             <div className="p-6">
               <div className="flex items-center space-x-3 mb-4">
                 <div className="flex-shrink-0">
-                  <AlertTriangle className="w-6 h-6 text-red-600" />
+                  <AlertTriangle className="w-6 h-6 text-red-600" aria-hidden="true" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-medium text-gray-900">
+                  <h3 id="delete-account-title" className="text-lg font-medium text-gray-900">
                     Delete Account
                   </h3>
                   <p className="text-sm text-gray-500">

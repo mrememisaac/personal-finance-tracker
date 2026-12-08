@@ -231,9 +231,12 @@ describe('AccountList', () => {
       fireEvent.change(typeSelect, { target: { value: 'savings' } });
 
       await waitFor(() => {
-        expect(screen.getAllByText('Savings Account').length).toBeGreaterThan(0);
-        expect(screen.queryByText('Main Checking')).not.toBeInTheDocument();
-        expect(screen.queryByText('Credit Card')).not.toBeInTheDocument();
+        // Scope to the account cards: the type <select> legitimately contains every type
+        // label as an <option>, so a document-wide text query always matches them.
+        const cardNames = screen.getAllByRole('heading', { level: 3 }).map(node => node.textContent);
+        expect(cardNames).toContain('Savings Account');
+        expect(cardNames).not.toContain('Main Checking');
+        expect(cardNames).not.toContain('Credit Card');
       });
     });
 
@@ -285,14 +288,17 @@ describe('AccountList', () => {
       render(<AccountList {...defaultProps} />);
 
       const nameSort = screen.getByText('name');
-      
-      // First click - ascending
-      fireEvent.click(nameSort);
+
+      // 'name' + ascending is the default, so it is already showing the ascending marker
       expect(nameSort.textContent).toContain('↑');
-      
-      // Second click - descending
+
+      // First click flips to descending
       fireEvent.click(nameSort);
       expect(nameSort.textContent).toContain('↓');
+
+      // Second click returns to ascending
+      fireEvent.click(nameSort);
+      expect(nameSort.textContent).toContain('↑');
     });
   });
 
@@ -324,10 +330,8 @@ describe('AccountList', () => {
       const deleteButtons = screen.getAllByTitle('Delete account');
       fireEvent.click(deleteButtons[0]);
 
-      await waitFor(() => {
-        expect(screen.getByText('Delete Account')).toBeInTheDocument();
-        expect(screen.getByText(/Are you sure you want to delete/)).toBeInTheDocument();
-      });
+      expect(await screen.findByRole('dialog', { name: 'Delete Account' })).toBeInTheDocument();
+      expect(screen.getByText(/Are you sure you want to delete/)).toBeInTheDocument();
     });
 
     it('should call onAccountSelect when account is clicked', () => {
@@ -377,12 +381,10 @@ describe('AccountList', () => {
       const deleteButtons = screen.getAllByTitle('Delete account');
       fireEvent.click(deleteButtons[0]);
 
-      await waitFor(() => {
-        expect(screen.getByText('Delete Account')).toBeInTheDocument();
-      });
+      expect(await screen.findByRole('dialog', { name: 'Delete Account' })).toBeInTheDocument();
 
       // Click cancel
-      fireEvent.click(screen.getByText('Cancel'));
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
       await waitFor(() => {
         expect(screen.queryByText('Delete Account')).not.toBeInTheDocument();
@@ -396,16 +398,19 @@ describe('AccountList', () => {
       const deleteButtons = screen.getAllByTitle('Delete account');
       fireEvent.click(deleteButtons[0]);
 
-      await waitFor(() => {
-        expect(screen.getByText('Delete Account')).toBeInTheDocument();
-      });
+      expect(await screen.findByRole('dialog', { name: 'Delete Account' })).toBeInTheDocument();
 
       // Click delete
+      // The list sorts by name, so do not assume which account the first delete button
+      // belongs to - derive it from the name the dialog is actually confirming.
+      const dialog = screen.getByRole('dialog', { name: 'Delete Account' });
+      const confirmed = mockAccounts.find(account => (dialog.textContent ?? '').includes(`"${account.name}"`));
+      expect(confirmed).toBeDefined();
       const confirmDeleteButton = screen.getByRole('button', { name: 'Delete Account' });
       fireEvent.click(confirmDeleteButton);
 
       await waitFor(() => {
-        expect(mockAccountService.deleteAccount).toHaveBeenCalledWith('account-1');
+        expect(mockAccountService.deleteAccount).toHaveBeenCalledWith(confirmed!.id);
       });
     });
   });
