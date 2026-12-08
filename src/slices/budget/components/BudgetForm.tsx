@@ -174,7 +174,9 @@ const BudgetForm: React.FC<BudgetFormProps> = ({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        {/* noValidate: the component renders its own error list, so native constraint
+            validation must not pre-empt it (jsdom blocks the submit event entirely). */}
+        <form onSubmit={handleSubmit} noValidate className="p-6 space-y-4">
           {/* Error Messages */}
           {errors.length > 0 && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
