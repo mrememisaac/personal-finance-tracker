@@ -1,8 +1,8 @@
 import type { Dispatch } from 'react';
 import type { AppState, AppAction } from '../../shared/types';
-import type { TransactionService } from '../transaction/TransactionService';
-import type { AccountService } from '../accounts/AccountService';
-import type { BudgetService } from '../budget/BudgetService';
+import type { TransactionService } from '../transaction';
+import type { AccountService } from '../accounts';
+import type { BudgetService } from '../budget';
 
 export interface ChartData {
   labels: string[];

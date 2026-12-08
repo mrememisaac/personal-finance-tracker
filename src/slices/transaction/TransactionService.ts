@@ -1,8 +1,8 @@
 import type { Dispatch } from 'react';
 import type { AppState, AppAction, Transaction as ITransaction } from '../../shared/types';
 import { Transaction } from './Transaction';
-import type { BudgetService } from '../budget/BudgetService';
-import type { AccountService } from '../accounts/AccountService';
+import type { BudgetService } from '../budget';
+import type { AccountService } from '../accounts';
 
 export class TransactionService {
   private budgetService?: BudgetService;

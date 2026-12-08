@@ -1,7 +1,7 @@
 import type { Dispatch } from 'react';
 import type { AppState, AppAction, Budget as IBudget } from '../../shared/types';
 import { Budget } from './Budget';
-import type { TransactionService } from '../transaction/TransactionService';
+import type { TransactionService } from '../transaction';
 
 export interface BudgetAlert {
   budgetId: string;

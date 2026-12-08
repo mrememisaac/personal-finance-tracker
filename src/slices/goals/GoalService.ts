@@ -1,7 +1,7 @@
 import type { Dispatch } from 'react';
 import type { AppState, AppAction, Goal as IGoal } from '../../shared/types';
 import { Goal } from './Goal';
-import type { AccountService } from '../accounts/AccountService';
+import type { AccountService } from '../accounts';
 
 export class GoalService {
   private accountService?: AccountService;

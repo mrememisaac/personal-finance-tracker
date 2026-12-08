@@ -12,7 +12,7 @@ import type {
   DatePeriod,
   ChartType
 } from '../../../shared/types';
-import { Transaction } from '../../transaction/Transaction';
+import { Transaction } from '../../transaction';
 import {
   formatCurrency,
   getDateFilter,
