@@ -153,28 +153,34 @@ export function AccountList({
     }
   };
 
-  // Get status icon and color
+  // Get status icon, colour and an accessible label.
+  // Status must not be conveyed by colour/icon alone (WCAG 1.1.1, 1.4.1): the icon is
+  // decorative and the label below is rendered visually-hidden next to it.
   const getStatusDisplay = (status: string) => {
     switch (status) {
       case 'positive':
         return {
-          icon: <CheckCircle className="w-4 h-4 text-green-500" />,
-          color: 'text-green-600'
+          icon: <CheckCircle className="w-4 h-4 text-green-500" aria-hidden="true" />,
+          color: 'text-green-600',
+          label: 'Positive balance'
         };
       case 'negative':
         return {
-          icon: <XCircle className="w-4 h-4 text-red-500" />,
-          color: 'text-red-600'
+          icon: <XCircle className="w-4 h-4 text-red-500" aria-hidden="true" />,
+          color: 'text-red-600',
+          label: 'Negative balance'
         };
       case 'zero':
         return {
-          icon: <AlertTriangle className="w-4 h-4 text-yellow-500" />,
-          color: 'text-yellow-600'
+          icon: <AlertTriangle className="w-4 h-4 text-yellow-500" aria-hidden="true" />,
+          color: 'text-yellow-600',
+          label: 'Zero balance'
         };
       default:
         return {
-          icon: <CheckCircle className="w-4 h-4 text-gray-500" />,
-          color: 'text-gray-600'
+          icon: <CheckCircle className="w-4 h-4 text-gray-500" aria-hidden="true" />,
+          color: 'text-gray-600',
+          label: 'Balance status unknown'
         };
     }
   };
@@ -303,10 +309,11 @@ export function AccountList({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-gray-50 rounded-md">
             {/* Type Filter */}
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label htmlFor="account-type-filter" className="block text-xs font-medium text-gray-700 mb-1">
                 Account Type
               </label>
               <select
+                id="account-type-filter"
                 value={filters.type}
                 onChange={(e) => handleFilterChange('type', e.target.value)}
                 className="w-full px-3 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -322,10 +329,11 @@ export function AccountList({
 
             {/* Currency Filter */}
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label htmlFor="account-currency-filter" className="block text-xs font-medium text-gray-700 mb-1">
                 Currency
               </label>
               <select
+                id="account-currency-filter"
                 value={filters.currency}
                 onChange={(e) => handleFilterChange('currency', e.target.value)}
                 className="w-full px-3 py-1 text-sm border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -413,6 +421,7 @@ export function AccountList({
                           {account.name}
                         </h3>
                         {statusDisplay.icon}
+                        <span className="sr-only">{statusDisplay.label}</span>
                       </div>
                       <div className="flex items-center space-x-2 mt-1">
                         <p className={`text-gray-500 ${compact ? 'text-xs' : 'text-sm'}`}>
