@@ -1,4 +1,7 @@
 // Vitest global setup for DOM polyfills and mocks
+// jest-dom matchers (toBeInTheDocument, toHaveClass, …) must be registered in the
+// file that vite.config.ts loads via `setupFiles` — that is this one, not src/test/setup.ts.
+import '@testing-library/jest-dom';
 
 // Polyfill URL.createObjectURL used in tests
 if (typeof (globalThis as any).URL === 'undefined') {
