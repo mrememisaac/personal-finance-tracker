@@ -456,3 +456,30 @@ but they are **not** a build fix, and the commit must not be labelled `fix:`. Re
 `AccessibilityProvider` speech-announcement path), then the 77 remaining assertions, then Phase 1c lint scoping.
 
 **Lockfile note:** adding `axe-core` re-resolved peer-DSL suffixes (`eslint@9.38.0(...)(supports-color@7.2.0)`), so the lockfile diff is larger than one package — **no resolved version changed**. `pnpm install --frozen-lockfile` verified exit 0.
+
+### Session 2 — executed (branch `chore/toolchain-and-test-baseline`)
+
+**New S1 defect found and fixed: `StorageService` destroyed every payload it saved.**
+`JSON.stringify(data, this.dateReplacer)` and `JSON.parse(text, this.dateReviver)` invoke the callback as `(key, value)`, but both helpers were written as `(value)`. At the root call the key is `''`, so the replacer returned `''` and the entire document serialized to `""` — persisted as the 4-character base64 `Ukc=`. `loadData()` then failed `isValidStorageData` and returned empty defaults. **Every save silently discarded all data**, and the `__type: 'Date'` round-trip never worked at all. Fixed by taking `(key, value)`; also removed two `any`s. `StorageService.test.ts` 18/18 pass (was 9 failing).
+
+| Gate | Start of session | End of session |
+|------|------------------|----------------|
+| `pnpm build` | green | **green** (17.53s at HEAD) |
+| `pnpm install --frozen-lockfile` | `ERR_PNPM_OUTDATED_LOCKFILE` | **green** |
+| `pnpm test:run` | 243 failures | **64 failures** (from 6 suites) |
+| `pnpm lint` | 170 errors | 170 errors (Phase 1c not started) |
+| `pnpm a11y:landing` | crashed | runs (still audits an empty shell — Y2 open) |
+
+**Test-infrastructure defects fixed this session** (all were config/test bugs, not app bugs):
+1. jest-dom never registered because `setupFiles` points at `test/setup.ts` (T6).
+2. `window.matchMedia` missing in jsdom → `AccessibilityProvider` threw → ErrorBoundary swallowed the whole tree in every component test. Polyfilled in the shared setup file.
+3. `App.test.tsx` mocked the bare components while `App` imports `*Container`s + `ServiceIntegration`, and queried `role="button"` for navigation that sets `role="tab"`.
+
+**10 atomic commits** on `chore/toolchain-and-test-baseline`: cline rules · lockfile resync · axe-core · jest-dom setup · named imports · service refactor · remediation plan · storage fix · matchMedia polyfill · App mocks/queries.
+
+**Handoff — the remaining 64 failures are per-suite assertion drift, no shared cause:**
+`GoalProgress` (23), `BudgetOverview` (12), `BudgetForm` (11), `AccountList` (10), `BudgetAlerts` (7), `BudgetService` (1).
+Typical reasons: text the component no longer renders (`/Fund/`, `Recent Achievements`), ambiguous matches
+(`Found multiple elements with the text: Savings Account`), and `Cannot read properties of undefined (reading 'type')`.
+Also still open: one `App.test.tsx` mobile-nav test (select display value) and **T8 corrected** — the suite does not
+hang (a single file runs in 4s); it was slow because ~240 failing `waitFor` calls each burned their timeout.
