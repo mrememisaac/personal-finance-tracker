@@ -159,18 +159,19 @@ describe('StorageService', () => {
             storageService.saveData(testData);
             const loaded = storageService.loadData();
 
-            // The StorageService serializes dates as ISO strings for storage
-            // This is actually the correct behavior for JSON serialization
-            expect(typeof loaded!.accounts[0].createdAt).toBe('string');
-            expect(typeof loaded!.transactions[0].date).toBe('string');
-            expect(typeof loaded!.budgets[0].startDate).toBe('string');
-            expect(typeof loaded!.goals[0].targetDate).toBe('string');
+            // The domain contract (shared/types) declares these as Date objects, so storage
+            // must round-trip real Dates. Persisting ISO strings instead broke every
+            // consumer that calls date.getTime() (Budget.daysRemaining, period filters).
+            expect(loaded!.accounts[0].createdAt).toBeInstanceOf(Date);
+            expect(loaded!.transactions[0].date).toBeInstanceOf(Date);
+            expect(loaded!.budgets[0].startDate).toBeInstanceOf(Date);
+            expect(loaded!.goals[0].targetDate).toBeInstanceOf(Date);
 
-            // Verify the date values are preserved correctly and can be converted back to Date objects
-            expect(new Date(loaded!.accounts[0].createdAt as any).getTime()).toBe(testData.accounts[0].createdAt.getTime());
-            expect(new Date(loaded!.transactions[0].date as any).getTime()).toBe(testData.transactions[0].date.getTime());
-            expect(new Date(loaded!.budgets[0].startDate as any).getTime()).toBe(testData.budgets[0].startDate.getTime());
-            expect(new Date(loaded!.goals[0].targetDate as any).getTime()).toBe(testData.goals[0].targetDate.getTime());
+            // Values are preserved exactly
+            expect(loaded!.accounts[0].createdAt.getTime()).toBe(testData.accounts[0].createdAt.getTime());
+            expect(loaded!.transactions[0].date.getTime()).toBe(testData.transactions[0].date.getTime());
+            expect(loaded!.budgets[0].startDate.getTime()).toBe(testData.budgets[0].startDate.getTime());
+            expect(loaded!.goals[0].targetDate.getTime()).toBe(testData.goals[0].targetDate.getTime());
         });
     });
 
@@ -413,5 +414,48 @@ describe('Failure handling', () => {
 
         globalThis.btoa = originalBtoa;
         expect(saved).toBe(false);
+    });
+});
+
+// Trust boundary: tampered payloads must be rejected, not loaded into money maths.
+describe('Trust boundary', () => {
+    const makeService = () => new StorageService('test-key');
+
+    const withPayload = (data: unknown) => {
+        const service = makeService();
+        const encrypted = (service as unknown as { encryption: { encrypt(v: string): string } }).encryption.encrypt(JSON.stringify(data));
+        mockStorage.setItem('personal-finance-data', encrypted);
+        return service;
+    };
+
+    it('rejects an account whose balance is a string', () => {
+        const service = withPayload({
+            version: '1.0.0', transactions: [], budgets: [], goals: [],
+            accounts: [{ id: 'a', name: 'X', type: 'checking', balance: '1e9', currency: 'USD', createdAt: new Date(), updatedAt: new Date() }]
+        });
+
+        expect(service.loadState().status).toBe('corrupt');
+    });
+
+    it('rejects an account with an unknown type', () => {
+        const service = withPayload({
+            version: '1.0.0', transactions: [], budgets: [], goals: [],
+            accounts: [{ id: 'a', name: 'X', type: 'savings-account', balance: 10, currency: 'USD', createdAt: new Date(), updatedAt: new Date() }]
+        });
+
+        expect(service.loadState().status).toBe('corrupt');
+    });
+
+    it('accepts a valid payload', () => {
+        const service = makeService();
+        // Round-trip through the service so Dates are serialised as the app does it.
+        service.saveData({
+            transactions: [], budgets: [], goals: [],
+            accounts: [{ id: 'a', name: 'X', type: 'checking', balance: 10, currency: 'USD', createdAt: new Date(), updatedAt: new Date() }]
+        });
+
+        const result = service.loadState();
+        expect(result.status).toBe('ok');
+        expect(result.data?.accounts).toHaveLength(1);
     });
 });

@@ -1,5 +1,14 @@
 import type { Account, Transaction, Budget, Goal } from '../types';
 
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0;
+
+const isFiniteNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+const isRealDate = (value: unknown): value is Date =>
+  value instanceof Date && !Number.isNaN(value.getTime());
+
 // Simple encryption/decryption using base64 and XOR cipher
 // Note: This is for demonstration purposes. In production, use proper encryption libraries
 class SimpleEncryption {
@@ -314,15 +323,92 @@ export class StorageService {
     };
   }
 
-  private isValidStorageData(data: any): data is StorageData {
+  /**
+   * Trust-boundary validation: localStorage and imported JSON are attacker-controlled,
+   * so every record is checked structurally (types, finiteness, enums, real dates).
+   *
+   * Deliberately NOT the form validators: those encode input-time rules (a goal must
+   * have a future target date, a budget end date must match its period) that legitimate
+   * *stored* data can violate. Storage needs invariants that stay true forever.
+   */
+  private isValidStorageData(data: unknown): data is StorageData {
+    if (!data || typeof data !== 'object') return false;
+
+    const candidate = data as Partial<StorageData>;
+    if (typeof candidate.version !== 'string') return false;
+
+    const { accounts, transactions, budgets, goals } = candidate;
+    if (!Array.isArray(accounts) || !Array.isArray(transactions) || !Array.isArray(budgets) || !Array.isArray(goals)) {
+      return false;
+    }
+
     return (
-      data &&
-      typeof data === 'object' &&
-      Array.isArray(data.accounts) &&
-      Array.isArray(data.transactions) &&
-      Array.isArray(data.budgets) &&
-      Array.isArray(data.goals) &&
-      typeof data.version === 'string'
+      accounts.every(record => this.isValidAccountRecord(record)) &&
+      transactions.every(record => this.isValidTransactionRecord(record)) &&
+      budgets.every(record => this.isValidBudgetRecord(record)) &&
+      goals.every(record => this.isValidGoalRecord(record))
+    );
+  }
+
+  private isValidAccountRecord(value: unknown): boolean {
+    const account = value as Partial<Account> | null;
+    return Boolean(
+      account &&
+      isNonEmptyString(account.id) &&
+      isNonEmptyString(account.name) &&
+      (account.type === 'checking' || account.type === 'savings' || account.type === 'credit' || account.type === 'investment') &&
+      isFiniteNumber(account.balance) &&
+      typeof account.currency === 'string' && account.currency.length === 3 &&
+      isRealDate(account.createdAt) &&
+      isRealDate(account.updatedAt)
+    );
+  }
+
+  private isValidTransactionRecord(value: unknown): boolean {
+    const transaction = value as Partial<Transaction> | null;
+    return Boolean(
+      transaction &&
+      isNonEmptyString(transaction.id) &&
+      isNonEmptyString(transaction.description) &&
+      isNonEmptyString(transaction.category) &&
+      isNonEmptyString(transaction.accountId) &&
+      (transaction.type === 'income' || transaction.type === 'expense') &&
+      isFiniteNumber(transaction.amount) &&
+      isRealDate(transaction.date) &&
+      isRealDate(transaction.createdAt) &&
+      isRealDate(transaction.updatedAt)
+    );
+  }
+
+  private isValidBudgetRecord(value: unknown): boolean {
+    const budget = value as Partial<Budget> | null;
+    return Boolean(
+      budget &&
+      isNonEmptyString(budget.id) &&
+      isNonEmptyString(budget.category) &&
+      isFiniteNumber(budget.limit) &&
+      (budget.period === 'weekly' || budget.period === 'monthly') &&
+      typeof budget.isActive === 'boolean' &&
+      isRealDate(budget.startDate) &&
+      isRealDate(budget.endDate) &&
+      isRealDate(budget.createdAt) &&
+      isRealDate(budget.updatedAt)
+    );
+  }
+
+  private isValidGoalRecord(value: unknown): boolean {
+    const goal = value as Partial<Goal> | null;
+    return Boolean(
+      goal &&
+      isNonEmptyString(goal.id) &&
+      isNonEmptyString(goal.name) &&
+      isNonEmptyString(goal.accountId) &&
+      isFiniteNumber(goal.targetAmount) &&
+      isFiniteNumber(goal.currentAmount) &&
+      typeof goal.isCompleted === 'boolean' &&
+      isRealDate(goal.targetDate) &&
+      isRealDate(goal.createdAt) &&
+      isRealDate(goal.updatedAt)
     );
   }
 
@@ -337,11 +423,13 @@ export class StorageService {
   }
 
   // JSON serialization helpers for Date objects
-  // NOTE: JSON.stringify/parse invoke these as (key, value) — the value is the SECOND argument.
-  // Reading the first argument as the value made the root replacer return '' and persisted `""`.
-  private dateReplacer(_key: string, value: unknown): unknown {
-    if (value instanceof Date) {
-      return { __type: 'Date', value: value.toISOString() };
+  // NOTE: JSON.stringify/parse invoke these as (key, value), and stringify calls
+  // Date.prototype.toJSON BEFORE the replacer runs — so `value` is already an ISO
+  // string. The original Date is only reachable through the holder (`this[key]`).
+  private dateReplacer(this: Record<string, unknown>, key: string, value: unknown): unknown {
+    const original = this?.[key];
+    if (original instanceof Date) {
+      return { __type: 'Date', value: original.toISOString() };
     }
     return value;
   }
