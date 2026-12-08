@@ -1,6 +1,7 @@
 # Remediation Plan — Personal Finance Tracker
 
-**Date:** 2026-12-08 · **Status:** proposed · **Basis:** static code review (see _Confidence_ note at end)
+**Date:** 2026-12-08 · **Status:** in progress — Phase 1 ~80% (a11y gate outstanding), Phase 2 complete, Phases 3–5 not started. See §13 for the live status table.
+**Basis:** static code review, then executed against a real toolchain (see §12–§13).
 
 This plan consolidates every defect and debt item found in the review into a dependency-ordered sequence of
 independently shippable work items. It supersedes the ad-hoc 7-step list in the review summary.
@@ -508,3 +509,64 @@ added (it never existed); the duplicated `pnpm build` and the stale `feature/lan
 `@pnpm/exe` packages). The version is pinned in CI instead, with a comment explaining why.
 
 **Still open from Phase 1:** the a11y gate remains hollow (Y2) — it audits an empty `<div id="root">`.
+
+### Session 3 — the data-loss class is closed (D2–D6) — *recorded retrospectively*
+
+> This section was written after the fact: the work landed in commits `f82831e`, `075b9a6`, `0d85eeb`, but the
+> documentation append silently failed at the time, so the plan appeared to jump from Session 2 to Session 4.
+> Recorded here so the file matches git.
+
+| ID | Status | What changed |
+|----|--------|--------------|
+| **D2** | ✅ | `StorageService` accepts `{storageKey, backupKey}`; the in-app harness runs in a `__test__` scope and key-isolation tests prove the real keys are never read or written. Testing tab + `TestDashboard` gated behind `import.meta.env.DEV`. |
+| **D3** | ✅ | `encrypt()` no longer returns plaintext on failure; `decrypt()` no longer returns ciphertext. A throw means `saveData()` returns false and **nothing is written**. |
+| **D4** | ✅ | `loadState()` returns `empty \| ok \| corrupt`. Corrupt payloads are copied to `<key>.corrupt.<ts>` and `loadData()` returns `null` instead of empty defaults, so "no data" is distinguishable from "damaged data". |
+| **D5** | ✅ | Records validated structurally (finite numbers, enum members, non-empty ids, real Dates). The form validators were rejected as the wrong tool — they encode input-time rules (a goal's target date must be *future*) that legitimate stored data violates. |
+| **D6** | ✅ | CSV: every field quoted and quote-escaped, formula injection (`= + - @`, tab, CR) neutralised, CRLF per RFC 4180, amount left numeric. Four regression tests. |
+
+**Third defect found in the same area:** `JSON.stringify` calls `Date.prototype.toJSON()` *before* the replacer,
+so the `__type: 'Date'` marker was never written and every date persisted as a string — any consumer calling
+`date.getTime()` (`Budget.daysRemaining`, period filters) would have operated on a string. Fixed via the holder
+(`this[key]`); a test that asserted `typeof createdAt === 'string'` was encoding the bug and is corrected.
+
+**Known limit:** gating the harness removes *reachability*, not bytes — the Testing tab strings and `TestService`
+still ship in the bundle (`tabs` is a static array, `TestDashboard` a static import). Bundle follow-up in Phase 5.
+
+---
+
+## 13. Live status — reconciled 2026-12-08 (end of session 4)
+
+Branch `chore/toolchain-and-test-baseline`, **20 commits**, tree clean, nothing pushed.
+
+### Gates
+
+| Gate | Baseline | Now |
+|------|----------|-----|
+| `pnpm build` | green | **green** (18.15s; 660 kB chunk) |
+| `pnpm lint` | **170 errors** | **0 errors / 3 warnings, exit 0** ✅ |
+| `pnpm install --frozen-lockfile` | `ERR_PNPM_OUTDATED_LOCKFILE` | **green** ✅ |
+| `pnpm test:run` | 243 failures | **~45 failures** across 6 suites (last full run) |
+| `pnpm a11y:landing` | crashed | runs, **still audits an empty shell** (Y2) |
+
+### Register by ID
+
+| Status | IDs |
+|--------|-----|
+| ✅ **Done** | B3, B4, B5 (partly), B7, D2, D3, D4, D5, D6, T4, T6, T7, L1 |
+| 🟡 **Partial** | **B6** (engines added; version still `0.0.0`, no CHANGELOG — 5i), **B5** (no pnpm cache step), **T7/Y3** (test infra fixed; no component-level a11y test yet) |
+| ❌ **Not started** | **B1/B2** (disproved — see §12), **B8** (onlyBuiltDependencies), **D1** (all 5 duplicate pairs still present), **D7** (no `_headers`), **D8**, **D9**, **D10**, **C1–C5**, **A1–A6**, **Y1**, **Y2**, **T1, T2, T3, T5**, **X1–X6** |
+
+Verified against the tree at end of session 4: `find src -name '*Service.ts' ! -path '*services/*'` still returns the
+5 duplicate roots; the DI hooks have **0 production consumers**; `public/` has no `_headers`; `ChartsSection.tsx` has
+**0** occurrences of `role="img"`/`aria-label`; no coverage tooling; no XSS regression test.
+
+### Corrections to earlier text in this file (do not trust these stale lines)
+
+| Stale claim | Correction |
+|-------------|------------|
+| P0.3: "B1/B2 predicted to fail the build" | **Disproved** — both compile (§12). |
+| P0.4: "add `packageManager` to package.json" | **Rejected** — pnpm 12 then adds itself to the lockfile (180 lines of `@pnpm/exe`). Pinned in CI instead. |
+| §12: "T8 — suite does not complete cleanly" | **Wrong** — a single file runs in 4s. It was slow because ~240 failing `waitFor` calls each burned their timeout. |
+| §12: "next session should start with T8" | **Superseded** — T8 was a misdiagnosis; next work is Y2 (a11y gate), then the ~45 assertions. |
+| Phase 1a: "delete the weaker duplicates" | **Superseded** — the roots hold the DI setters, so this moved to Phase 3 (§12). |
+| Confidence note: "sandbox has no `node_modules`/`pnpm`" | **Obsolete** — deps are installed and every gate above was executed. |
