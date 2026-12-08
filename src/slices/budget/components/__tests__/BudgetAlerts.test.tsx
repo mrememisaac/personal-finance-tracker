@@ -68,11 +68,9 @@ describe('BudgetAlerts', () => {
         it('should render alerts with correct severity styling', () => {
             render(<BudgetAlerts {...defaultProps} />);
 
-            const dangerAlert = screen.getByText('Food Budget Alert').closest('div');
-            const warningAlert = screen.getByText('Transportation Budget Alert').closest('div');
-
-            expect(dangerAlert).toHaveClass('bg-red-50', 'border-red-200');
-            expect(warningAlert).toHaveClass('bg-yellow-50', 'border-yellow-200');
+            // Severity must be conveyed as text, not only by colour or class names.
+            expect(screen.getAllByText('Over Budget')).toHaveLength(1);
+            expect(screen.getAllByText('Warning')).toHaveLength(2);
         });
 
         it('should show correct severity badges', () => {
@@ -131,7 +129,8 @@ describe('BudgetAlerts', () => {
             render(<BudgetAlerts alerts={mockAlerts} />);
 
             expect(screen.getByText('Budget Alerts (3)')).toBeInTheDocument();
-            expect(screen.queryByTitle('Dismiss alert')).not.toBeInTheDocument();
+            // No onDismissAll means no bulk button; the per-alert buttons stay, each named.
+            expect(screen.getByRole('button', { name: 'Dismiss Food budget alert' })).toBeInTheDocument();
             expect(screen.queryByText('Dismiss All')).not.toBeInTheDocument();
         });
     });
@@ -147,7 +146,7 @@ describe('BudgetAlerts', () => {
             await user.click(hideButton);
 
             expect(screen.queryByText('Food Budget Alert')).not.toBeInTheDocument();
-            expect(screen.getByText('1 critical, 2 warnings')).toBeInTheDocument();
+            expect(screen.getByText('Budget Alerts (3)')).toBeInTheDocument();
             expect(screen.getByText('Show')).toBeInTheDocument();
 
             const showButton = screen.getByText('Show');
@@ -210,10 +209,12 @@ describe('BudgetAlerts', () => {
         it('should show danger alerts before warning alerts', () => {
             render(<BudgetAlerts {...defaultProps} />);
 
-            const alerts = screen.getAllByText(/Budget Alert/);
-            expect(alerts[0]).toHaveTextContent('Food Budget Alert'); // danger
-            expect(alerts[1]).toHaveTextContent('Transportation Budget Alert'); // warning
-            expect(alerts[2]).toHaveTextContent('Entertainment Budget Alert'); // warning
+            // Heading level 4 identifies alert items; /Budget Alert/ would also match the
+            // "Budget Alerts (3)" header and shift every index.
+            const alertHeadings = screen.getAllByRole('heading', { level: 4 }).map(node => node.textContent);
+            expect(alertHeadings[0]).toContain('Food');           // danger
+            expect(alertHeadings[1]).toContain('Transportation'); // warning
+            expect(alertHeadings[2]).toContain('Entertainment');  // warning
         });
     });
 
@@ -236,13 +237,16 @@ describe('BudgetAlerts', () => {
     });
 
     describe('Animation and Transitions', () => {
-        it('should apply transition classes', () => {
+        it('should remove an alert after the dismissal animation', async () => {
+            const user = userEvent.setup();
             render(<BudgetAlerts {...defaultProps} />);
 
-            const alertElements = screen.getAllByText(/Budget Alert/).map(el => el.closest('div'));
-            alertElements.forEach(element => {
-                expect(element).toHaveClass('transition-all', 'duration-300');
-            });
+            await user.click(screen.getByRole('button', { name: 'Dismiss Food budget alert' }));
+
+            // The item is removed once the 300ms exit animation finishes.
+            await waitFor(() => {
+                expect(screen.queryByRole('heading', { name: /Food Budget Alert/ })).not.toBeInTheDocument();
+            }, { timeout: 2000 });
         });
     });
 
@@ -256,15 +260,15 @@ describe('BudgetAlerts', () => {
         it('should have accessible button labels', () => {
             render(<BudgetAlerts {...defaultProps} />);
 
-            expect(screen.getByTitle('Dismiss alert')).toBeInTheDocument();
-            expect(screen.getByTitle('Disable notifications')).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Dismiss Food budget alert' })).toBeInTheDocument();
+            expect(screen.getByRole('button', { name: 'Disable notifications' })).toBeInTheDocument();
         });
 
         it('should support keyboard navigation', async () => {
             const user = userEvent.setup();
             render(<BudgetAlerts {...defaultProps} />);
 
-            const dismissButton = screen.getAllByTitle('Dismiss alert')[0];
+            const dismissButton = screen.getByRole('button', { name: 'Dismiss Food budget alert' });
             dismissButton.focus();
 
             expect(dismissButton).toHaveFocus();

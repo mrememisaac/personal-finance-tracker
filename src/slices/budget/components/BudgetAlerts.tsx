@@ -30,11 +30,11 @@ const AlertItem: React.FC<AlertItemProps> = ({ alert, onDismiss }) => {
   const getAlertIcon = () => {
     switch (alert.severity) {
       case 'danger':
-        return <XCircle className="w-5 h-5 text-red-600" />;
+        return <XCircle className="w-5 h-5 text-red-600" aria-hidden="true" />;
       case 'warning':
-        return <AlertTriangle className="w-5 h-5 text-yellow-600" />;
+        return <AlertTriangle className="w-5 h-5 text-yellow-600" aria-hidden="true" />;
       default:
-        return <AlertTriangle className="w-5 h-5 text-yellow-600" />;
+        return <AlertTriangle className="w-5 h-5 text-yellow-600" aria-hidden="true" />;
     }
   };
 
@@ -95,8 +95,9 @@ const AlertItem: React.FC<AlertItemProps> = ({ alert, onDismiss }) => {
                 : 'hover:bg-yellow-600 text-yellow-400 hover:text-yellow-600'
               }`}
             title="Dismiss alert"
+            aria-label={`Dismiss ${alert.category} budget alert`}
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -151,7 +152,7 @@ const BudgetAlerts: React.FC<BudgetAlertsProps> = ({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2">
-          <AlertTriangle className="w-5 h-5 text-orange-600" />
+          <AlertTriangle className="w-5 h-5 text-orange-600" aria-hidden="true" />
           <h3 className="text-lg font-semibold text-gray-800">
             Budget Alerts ({visibleAlerts.length})
           </h3>
@@ -172,6 +173,7 @@ const BudgetAlerts: React.FC<BudgetAlertsProps> = ({
                   : 'bg-gray-100 text-gray-400 hover:bg-gray-200'
                 }`}
               title={showNotifications ? 'Disable notifications' : 'Enable notifications'}
+              aria-label={showNotifications ? 'Disable notifications' : 'Enable notifications'}
             >
               {showNotifications ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
             </button>
@@ -199,18 +201,11 @@ const BudgetAlerts: React.FC<BudgetAlertsProps> = ({
 
       {/* Alerts List */}
       {!isCollapsed && (
-        <div className="space-y-3">
-          {/* Critical Alerts First */}
-          {dangerAlerts.map(alert => (
-            <AlertItem
-              key={alert.budgetId}
-              alert={alert}
-              onDismiss={handleDismiss}
-            />
-          ))}
-
-          {/* Warning Alerts */}
-          {warningAlerts.map(alert => (
+        <div className="space-y-3" aria-live="polite">
+          {/* Critical alerts first, then anything else. Rendering only the danger/warning
+              groups silently dropped alerts with an unexpected severity, even though the
+              header counted them. */}
+          {[...dangerAlerts, ...visibleAlerts.filter(alert => alert.severity !== 'danger')].map(alert => (
             <AlertItem
               key={alert.budgetId}
               alert={alert}
