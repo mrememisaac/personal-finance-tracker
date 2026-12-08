@@ -117,15 +117,16 @@ describe('GoalProgress', () => {
     ];
   });
 
-  const defaultProps = {
+  // Built per render: a module-scope object captured the mocks before beforeEach assigned them.
+  const buildDefaultProps = () => ({
     goals: mockGoals,
     goalProgress: mockGoalProgress,
     notifications: mockNotifications
-  };
+  });
 
   describe('Overall Summary', () => {
     it('should display correct summary statistics', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('Goals Overview')).toBeInTheDocument();
       expect(screen.getByText('$35,000')).toBeInTheDocument(); // Total target
@@ -135,14 +136,14 @@ describe('GoalProgress', () => {
     });
 
     it('should display overall progress bar', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       const progressBar = screen.getByText('Overall Goal Progress').parentElement?.querySelector('[style*="width: 50%"]');
       expect(progressBar).toBeInTheDocument();
     });
 
     it('should show completed goals count', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('1 of 3 goals completed')).toBeInTheDocument();
     });
@@ -150,7 +151,7 @@ describe('GoalProgress', () => {
 
   describe('Goal Status Stats', () => {
     it('should display correct status counts', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('Goal Status')).toBeInTheDocument();
       
@@ -183,7 +184,7 @@ describe('GoalProgress', () => {
 
   describe('Individual Goal Cards', () => {
     it('should render all goal cards', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('Emergency Fund')).toBeInTheDocument();
       expect(screen.getByText('Vacation Fund')).toBeInTheDocument();
@@ -191,7 +192,7 @@ describe('GoalProgress', () => {
     });
 
     it('should display correct progress for each goal', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       // Emergency Fund - 75% complete
       expect(screen.getByText('75.0% complete')).toBeInTheDocument();
@@ -207,7 +208,7 @@ describe('GoalProgress', () => {
     });
 
     it('should show correct status badges', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('Completed')).toBeInTheDocument();
       expect(screen.getByText('On Track')).toBeInTheDocument();
@@ -215,7 +216,7 @@ describe('GoalProgress', () => {
     });
 
     it('should display remaining amounts and days', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('$2,500')).toBeInTheDocument(); // Emergency Fund remaining
       expect(screen.getByText('30 days')).toBeInTheDocument(); // Emergency Fund days remaining
@@ -224,13 +225,13 @@ describe('GoalProgress', () => {
     });
 
     it('should show daily contribution requirements', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('$83/day needed')).toBeInTheDocument(); // Emergency Fund
     });
 
     it('should display milestone progress', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       // Check for milestone indicators (25%, 50%, 75%, 100%)
       const milestoneElements = screen.getAllByText('25%');
@@ -249,7 +250,7 @@ describe('GoalProgress', () => {
 
   describe('Notifications', () => {
     it('should display notification badges on goal cards', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       // Each goal should have a notification badge showing count
       const notificationBadges = screen.getAllByText('1');
@@ -257,13 +258,13 @@ describe('GoalProgress', () => {
     });
 
     it('should show notification count in header', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('3 notifications')).toBeInTheDocument();
     });
 
     it('should display achievement notifications section', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('Recent Achievements')).toBeInTheDocument();
       expect(screen.getByText('Congratulations! You\'ve achieved your goal "Vacation Fund"!')).toBeInTheDocument();
@@ -289,7 +290,7 @@ describe('GoalProgress', () => {
         }
       ];
 
-      render(<GoalProgress {...defaultProps} notifications={manyNotifications} />);
+      render(<GoalProgress {...buildDefaultProps()} notifications={manyNotifications} />);
 
       const achievementSection = screen.getByText('Recent Achievements').parentElement;
       const notificationElements = achievementSection?.querySelectorAll('[class*="p-3"]');
@@ -300,7 +301,7 @@ describe('GoalProgress', () => {
   describe('Goal Interactions', () => {
     it('should call onGoalClick when goal card is clicked', () => {
       const mockOnGoalClick = vi.fn();
-      render(<GoalProgress {...defaultProps} onGoalClick={mockOnGoalClick} />);
+      render(<GoalProgress {...buildDefaultProps()} onGoalClick={mockOnGoalClick} />);
 
       const emergencyFundCard = screen.getByText('Emergency Fund').closest('[class*="cursor-pointer"]');
       expect(emergencyFundCard).toBeInTheDocument();
@@ -313,7 +314,7 @@ describe('GoalProgress', () => {
 
     it('should make goal cards clickable when onGoalClick is provided', () => {
       const mockOnGoalClick = vi.fn();
-      render(<GoalProgress {...defaultProps} onGoalClick={mockOnGoalClick} />);
+      render(<GoalProgress {...buildDefaultProps()} onGoalClick={mockOnGoalClick} />);
 
       const goalCards = screen.getAllByText(/Fund/).map(el => 
         el.closest('[class*="cursor-pointer"]')
@@ -334,7 +335,7 @@ describe('GoalProgress', () => {
 
   describe('Goal Sorting', () => {
     it('should display completed goals first', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       const goalNames = screen.getAllByText(/Fund/).map(el => el.textContent);
       const vacationIndex = goalNames.findIndex(name => name?.includes('Vacation'));
@@ -347,7 +348,7 @@ describe('GoalProgress', () => {
     });
 
     it('should sort active goals by status priority (overdue first)', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       const goalCards = screen.getAllByText(/Fund/).map(el => 
         el.closest('[class*="p-6"]')
@@ -376,13 +377,13 @@ describe('GoalProgress', () => {
 
   describe('Responsive Design', () => {
     it('should apply custom className', () => {
-      const { container } = render(<GoalProgress {...defaultProps} className="custom-class" />);
+      const { container } = render(<GoalProgress {...buildDefaultProps()} className="custom-class" />);
 
       expect(container.firstChild).toHaveClass('custom-class');
     });
 
     it('should use grid layout for goal cards', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       const goalContainer = screen.getByText('Your Goals').parentElement?.querySelector('[class*="grid"]');
       expect(goalContainer).toBeInTheDocument();
@@ -392,7 +393,7 @@ describe('GoalProgress', () => {
 
   describe('Data Formatting', () => {
     it('should format currency correctly', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       // Check for properly formatted currency (no decimals for whole numbers)
       expect(screen.getByText('$35,000')).toBeInTheDocument();
@@ -401,7 +402,7 @@ describe('GoalProgress', () => {
     });
 
     it('should format dates correctly', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       // Check for properly formatted dates
       expect(screen.getByText(/Dec 31, 2024/)).toBeInTheDocument();
@@ -409,7 +410,7 @@ describe('GoalProgress', () => {
     });
 
     it('should format percentages correctly', () => {
-      render(<GoalProgress {...defaultProps} />);
+      render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('75.0% complete')).toBeInTheDocument();
       expect(screen.getByText('100.0% complete')).toBeInTheDocument();
