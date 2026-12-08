@@ -29,5 +29,5 @@ jobs:
         run: pnpm build
       - name: Run tests
         run: pnpm test:run
-      - name: Run landing page accessibility audit
+      - name: Accessibility audit (rendered UI)
         run: pnpm a11y:landing

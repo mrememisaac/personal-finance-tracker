@@ -16,7 +16,7 @@
     "test:ui": "vitest --ui",
     "deploy": "npm run build && wrangler pages deploy dist",
     "pages:dev": "wrangler pages dev dist",
-    "a11y:landing": "node ./scripts/a11y-landing.js"
+    "a11y:landing": "vitest run src/shared/components/__tests__/a11y.test.tsx"
   },
   "dependencies": {
     "chart.js": "^4.5.0",
