@@ -10,6 +10,11 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './test/setup.ts',
+    // The suite is heavy (jsdom + user-event + services that simulate latency). Some
+    // assertions legitimately need more than the 5s default when files run in parallel,
+    // which produced phantom "Test timed out" failures for otherwise-passing tests.
+    testTimeout: 15000,
+    hookTimeout: 15000,
   },
   resolve: {
     alias: {

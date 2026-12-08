@@ -180,9 +180,9 @@ describe('App Component', () => {
 
     render(<App />);
     
-    // Should show mobile select dropdown
-    const mobileSelect = screen.getByDisplayValue('Dashboard');
-    expect(mobileSelect).toBeInTheDocument();
+    // Should show mobile select dropdown, showing the current tab
+    const mobileSelect = screen.getByRole('combobox', { name: /navigation menu/i });
+    expect(mobileSelect).toHaveValue('dashboard');
     
     // Change selection
     fireEvent.change(mobileSelect, { target: { value: 'accounts' } });
