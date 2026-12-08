@@ -5,6 +5,30 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+const SLICES = ['accounts', 'auth', 'budget', 'dashboard', 'goals', 'reports', 'testing', 'transaction']
+
+// Fitness function #1 — vertical-slice boundaries.
+// A slice may import another slice only through its barrel (`../accounts`), never its
+// internals. This rule exists because the prose version of it in VSA.md was violated
+// by seven cross-slice deep imports without anyone noticing.
+//
+// `no-restricted-imports` matches the raw specifier, not the resolved path, so the
+// patterns are generated per relative depth (a slice file may sit 1-4 levels deep).
+const RELATIVE_DEPTHS = ['../', '../../', '../../../', '../../../../', '../../../../../']
+const sliceBoundaryRules = SLICES.map((slice) => ({
+  files: [`src/slices/${slice}/**/*.{ts,tsx}`],
+  rules: {
+    'no-restricted-imports': ['error', {
+      patterns: SLICES
+        .filter((other) => other !== slice)
+        .flatMap((other) => RELATIVE_DEPTHS.map((prefix) => ({
+          group: [`${prefix}${other}/*`],
+          message: `Import the ${other} slice through its barrel: import … from '${prefix}${other}'.`,
+        }))),
+    }],
+  },
+}))
+
 export default defineConfig([
   // `worker/` is a legacy Workers Sites entry point: not referenced by wrangler.toml or
   // any tsconfig, and its dependency (@cloudflare/kv-asset-handler) is not installed.
@@ -62,4 +86,5 @@ export default defineConfig([
       '@typescript-eslint/no-unused-vars': 'off',
     },
   },
+  ...sliceBoundaryRules,
 ])
