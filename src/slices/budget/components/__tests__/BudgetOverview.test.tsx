@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, it, expect, beforeEach } from 'vitest';
-import BudgetOverview from '../BudgetOverview';
+import { BudgetOverview } from '../BudgetOverview';
 import { Budget } from '../../Budget';
 import type { Budget as IBudget } from '../../../../shared/types';
 

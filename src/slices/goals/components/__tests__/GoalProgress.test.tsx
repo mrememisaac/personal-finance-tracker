@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import GoalProgress from '../GoalProgress';
+import { GoalProgress } from '../GoalProgress';
 import { Goal } from '../../Goal';
 import type { GoalProgress as IGoalProgress, GoalNotification } from '../../services/GoalService';
 

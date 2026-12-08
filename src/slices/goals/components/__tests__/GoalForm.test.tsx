@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import GoalForm from '../GoalForm';
+import { GoalForm } from '../GoalForm';
 import { Goal } from '../../Goal';
 import type { Account } from '../../../../shared/types';
 

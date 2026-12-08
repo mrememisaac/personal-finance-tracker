@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import BudgetForm from '../BudgetForm';
+import { BudgetForm } from '../BudgetForm';
 import { Budget } from '../../Budget';
 import type { Budget as IBudget } from '../../../../shared/types';
 

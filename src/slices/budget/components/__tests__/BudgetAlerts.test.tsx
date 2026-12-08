@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import BudgetAlerts from '../BudgetAlerts';
+import { BudgetAlerts } from '../BudgetAlerts';
 import type { BudgetAlert } from '../../../../shared/types';
 
 describe('BudgetAlerts', () => {
