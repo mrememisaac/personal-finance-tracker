@@ -3,6 +3,22 @@
 // file that vite.config.ts loads via `setupFiles` — that is this one, not src/test/setup.ts.
 import '@testing-library/jest-dom';
 
+// jsdom does not implement matchMedia, but AccessibilityProvider, the animation
+// utilities and the reduced-motion/contrast helpers all call it. Without this the
+// provider throws during render and the ErrorBoundary swallows the whole tree.
+if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
+    window.matchMedia = ((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+    })) as unknown as typeof window.matchMedia;
+}
+
 // Polyfill URL.createObjectURL used in tests
 if (typeof (globalThis as any).URL === 'undefined') {
     (globalThis as any).URL = {};
