@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { BudgetService } from '../BudgetService';
+import { Budget } from '../../Budget';
 import type { Budget as IBudget, Transaction } from '../../../../shared/types';
 
 describe('BudgetService', () => {
@@ -430,12 +431,15 @@ describe('BudgetService', () => {
 
   describe('Validation', () => {
     it('should validate budget data', () => {
+      // End date must match the period: use the domain rule rather than a hand-rolled
+      // "+30 days", which is one day short of a monthly period and is rejected.
+      const startDate = new Date();
       const validData = {
         category: 'Test',
         limit: 100,
         period: 'monthly' as const,
-        startDate: new Date(),
-        endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        startDate,
+        endDate: Budget.calculateEndDate(startDate, 'monthly'),
         isActive: true
       };
 
