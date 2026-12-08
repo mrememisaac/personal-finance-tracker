@@ -1,7 +1,7 @@
 import React from 'react';
 import { Target, Calendar, TrendingUp, CheckCircle, AlertTriangle, Clock, DollarSign } from 'lucide-react';
 import type { Goal } from '../Goal';
-import type { GoalProgress as IGoalProgress, GoalNotification } from '../services/GoalService';
+import type { GoalProgress as IGoalProgress, GoalNotification } from '../types';
 
 interface GoalProgressProps {
   goals: Goal[];

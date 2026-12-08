@@ -2,7 +2,7 @@ import React from 'react';
 import { useAppContext } from '../../../shared/context/AppContext';
 import { GoalProgress } from './GoalProgress';
 import { Goal } from '../Goal';
-import type { GoalProgress as IGoalProgress, GoalNotification } from '../services/GoalService';
+import type { GoalProgress as IGoalProgress, GoalNotification } from '../types';
 
 export function GoalProgressContainer() {
   const { state } = useAppContext();
