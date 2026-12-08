@@ -10,34 +10,28 @@ class SimpleEncryption {
   }
 
   encrypt(data: string): string {
-    try {
-      let encrypted = '';
-      for (let i = 0; i < data.length; i++) {
-        const keyChar = this.key.charCodeAt(i % this.key.length);
-        const dataChar = data.charCodeAt(i);
-        encrypted += String.fromCharCode(dataChar ^ keyChar);
-      }
-      return btoa(encrypted); // Base64 encode
-    } catch (error) {
-      console.error('Encryption failed:', error);
-      return data; // Return original data if encryption fails
+    // Must never return the input: callers treat the result as ciphertext. Failing
+    // open here would silently persist user finances as plaintext.
+    let encrypted = '';
+    for (let i = 0; i < data.length; i++) {
+      const keyChar = this.key.charCodeAt(i % this.key.length);
+      const dataChar = data.charCodeAt(i);
+      encrypted += String.fromCharCode(dataChar ^ keyChar);
     }
+    return btoa(encrypted); // Base64 encode — throws on lossy input
   }
 
   decrypt(encryptedData: string): string {
-    try {
-      const encrypted = atob(encryptedData); // Base64 decode
-      let decrypted = '';
-      for (let i = 0; i < encrypted.length; i++) {
-        const keyChar = this.key.charCodeAt(i % this.key.length);
-        const encryptedChar = encrypted.charCodeAt(i);
-        decrypted += String.fromCharCode(encryptedChar ^ keyChar);
-      }
-      return decrypted;
-    } catch (error) {
-      console.error('Decryption failed:', error);
-      return encryptedData; // Return original data if decryption fails
+    // Must throw rather than return the ciphertext, so callers can classify the
+    // payload as corrupt instead of parsing garbage or silently losing data.
+    const encrypted = atob(encryptedData); // Base64 decode
+    let decrypted = '';
+    for (let i = 0; i < encrypted.length; i++) {
+      const keyChar = this.key.charCodeAt(i % this.key.length);
+      const encryptedChar = encrypted.charCodeAt(i);
+      decrypted += String.fromCharCode(encryptedChar ^ keyChar);
     }
+    return decrypted;
   }
 }
 
@@ -53,6 +47,12 @@ export interface StorageData {
 export interface BackupData extends StorageData {
   exportDate: Date;
   appVersion: string;
+}
+
+/** Classified result of reading the persisted payload. */
+export interface LoadResult {
+  status: 'empty' | 'ok' | 'corrupt';
+  data?: StorageData;
 }
 
 export interface StorageServiceOptions {
@@ -95,28 +95,53 @@ export class StorageService {
     }
   }
 
-  // Load data from localStorage with decryption
-  loadData(): StorageData | null {
+  /**
+   * Classified load. `corrupt` means the payload exists but cannot be trusted: it is
+   * quarantined so nothing is destroyed, and the caller decides what to tell the user.
+   */
+  loadState(): LoadResult {
+    const raw = this.getRawData();
+    if (!raw) {
+      return { status: 'empty', data: this.getDefaultData() };
+    }
+
     try {
-      const encryptedData = localStorage.getItem(this.STORAGE_KEY);
-      if (!encryptedData) {
-        return this.getDefaultData();
-      }
-
-      const decryptedData = this.encryption.decrypt(encryptedData);
-      const parsedData = JSON.parse(decryptedData, this.dateReviver) as StorageData;
-
-      // Validate data structure
+      const parsedData = JSON.parse(this.encryption.decrypt(raw), this.dateReviver) as StorageData;
       if (!this.isValidStorageData(parsedData)) {
-        console.warn('Invalid storage data structure, returning default data');
-        return this.getDefaultData();
+        console.error('Invalid storage data structure; quarantining payload');
+        this.quarantine(raw);
+        return { status: 'corrupt' };
       }
-
-      // Handle version migration if needed
-      return this.migrateDataIfNeeded(parsedData);
+      return { status: 'ok', data: this.migrateDataIfNeeded(parsedData) };
     } catch (error) {
-      console.error('Failed to load data:', error);
-      return this.getDefaultData();
+      console.error('Failed to load data; quarantining payload:', error);
+      this.quarantine(raw);
+      return { status: 'corrupt' };
+    }
+  }
+
+  // Load data from localStorage, returning null when the payload is corrupt.
+  // Never substitute defaults for corrupt data: that silently loses the user's finances.
+  loadData(): StorageData | null {
+    const result = this.loadState();
+    if (result.status === 'corrupt') return null;
+    return result.data ?? this.getDefaultData();
+  }
+
+  private getRawData(): string | null {
+    try {
+      return localStorage.getItem(this.STORAGE_KEY);
+    } catch (error) {
+      console.error('Failed to read storage:', error);
+      return null;
+    }
+  }
+
+  private quarantine(raw: string): void {
+    try {
+      localStorage.setItem(`${this.STORAGE_KEY}.corrupt.${Date.now()}`, raw);
+    } catch (error) {
+      console.error('Failed to quarantine corrupt payload:', error);
     }
   }
 

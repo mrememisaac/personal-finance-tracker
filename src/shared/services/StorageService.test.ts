@@ -384,3 +384,34 @@ describe('Key isolation', () => {
         expect(mockStorage.getItem('personal-finance-data')).toBe('real-user-payload');
     });
 });
+
+
+// Failure handling: corruption must be visible and recoverable, never silent.
+describe('Failure handling', () => {
+    const makeService = () => new StorageService('test-key');
+
+    it('reports corrupt payloads and quarantines the raw value', () => {
+        mockStorage.setItem('personal-finance-data', '!!!not-base64-or-json!!!');
+        const service = makeService();
+
+        expect(service.loadState().status).toBe('corrupt');
+
+        const keys: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key) keys.push(key);
+        }
+        expect(keys.some(key => key.startsWith('personal-finance-data.corrupt.'))).toBe(true);
+        expect(service.loadData()).toBeNull();
+    });
+
+    it('never writes a payload it could not encrypt', () => {
+        const originalBtoa = globalThis.btoa;
+        globalThis.btoa = () => { throw new Error('boom'); };
+
+        const saved = makeService().saveData({ accounts: [], transactions: [], budgets: [], goals: [] });
+
+        globalThis.btoa = originalBtoa;
+        expect(saved).toBe(false);
+    });
+});
