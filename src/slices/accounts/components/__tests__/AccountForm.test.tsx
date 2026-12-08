@@ -6,9 +6,11 @@ import { AppProvider } from '../../../../shared/context/AppContext';
 import type { Account as IAccount } from '../../../../shared/types';
 
 // Mock the AccountService
+const mockAddAccount = vi.fn();
+
 vi.mock('../../services/AccountService', () => ({
   AccountService: vi.fn().mockImplementation(() => ({
-    addAccount: vi.fn().mockReturnValue({ isValid: true, account: { toJSON: () => mockAccount } }),
+    addAccount: mockAddAccount,
     updateAccount: vi.fn().mockReturnValue({ isValid: true, account: { toJSON: () => mockAccount } }),
   }))
 }));
@@ -40,6 +42,7 @@ const renderWithProvider = (props = {}) => {
 describe('AccountForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAddAccount.mockReturnValue({ isValid: true, account: { toJSON: () => mockAccount } });
   });
 
   describe('Rendering', () => {
@@ -100,14 +103,14 @@ describe('AccountForm', () => {
       renderWithProvider();
 
       // Select savings account type
-      const savingsButton = screen.getByText('Savings Account');
+      const savingsButton = screen.getByRole('button', { name: /savings/i });
       fireEvent.click(savingsButton);
 
       const balanceInput = screen.getByLabelText(/initial balance/i);
       fireEvent.change(balanceInput, { target: { value: '-100' } });
 
       await waitFor(() => {
-        expect(screen.getByText('Savings accounts cannot have negative balance')).toBeInTheDocument();
+        expect(screen.getAllByText('Savings accounts cannot have negative balance').length).toBeGreaterThan(0);
       });
     });
 
@@ -132,7 +135,7 @@ describe('AccountForm', () => {
       renderWithProvider();
 
       const checkingButton = screen.getByText('Checking Account');
-      const savingsButton = screen.getByText('Savings Account');
+      const savingsButton = screen.getByRole('button', { name: /savings/i });
       const creditButton = screen.getByText('Credit Card');
       const investmentButton = screen.getByText('Investment Account');
 
@@ -155,7 +158,7 @@ describe('AccountForm', () => {
       expect(screen.getByText(/credit cards should start with zero or negative balance/i)).toBeInTheDocument();
 
       // Test savings help text
-      const savingsButton = screen.getByText('Savings Account');
+      const savingsButton = screen.getByRole('button', { name: /savings/i });
       fireEvent.click(savingsButton);
       expect(screen.getByText(/savings accounts cannot have negative balance/i)).toBeInTheDocument();
     });
@@ -173,9 +176,9 @@ describe('AccountForm', () => {
       fireEvent.change(screen.getByLabelText(/initial balance/i), { 
         target: { value: '500' } 
       });
-
       // Submit form
       fireEvent.click(screen.getByText('Create Account'));
+
 
       await waitFor(() => {
         expect(onSuccess).toHaveBeenCalled();
@@ -211,10 +214,15 @@ describe('AccountForm', () => {
       });
 
       // Submit form
+      mockAddAccount.mockReturnValue(new Promise(() => {}) as never);
       fireEvent.click(screen.getByText('Create Account'));
 
-      // Should show loading state briefly
-      expect(screen.getByText('Saving...')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.getByText('Saving...')).toBeInTheDocument();
+      });
+
+      // Defer resolution so the submitting state is observable (the real service
+      // is async; an immediately-resolved mock skips the loading render entirely).
     });
   });
 
@@ -247,10 +255,10 @@ describe('AccountForm', () => {
       });
 
       // Change to savings
-      const savingsButton = screen.getByText('Savings Account');
+      const savingsButton = screen.getByRole('button', { name: /savings/i });
       fireEvent.click(savingsButton);
 
-      expect(screen.getByText('Savings Account')).toBeInTheDocument();
+      expect(screen.getAllByText('Savings Account').length).toBeGreaterThan(0);
     });
   });
 
