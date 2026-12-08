@@ -146,7 +146,14 @@ const GoalCard: React.FC<GoalCardProps> = ({ goal, progress, notifications, onCl
             {formatCurrency(progress.currentAmount)} / {formatCurrency(progress.targetAmount)}
           </span>
         </div>
-        <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+        <div
+          role="progressbar"
+          aria-valuenow={Math.round(percentage)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${goal.name} progress`}
+          className="w-full bg-gray-200 rounded-full h-3 overflow-hidden"
+        >
           <div
             className={`h-full transition-all duration-500 ease-out ${getStatusColor(progress.status)}`}
             style={{ width: `${percentage}%` }}
@@ -308,7 +315,14 @@ const GoalProgress: React.FC<GoalProgressProps> = ({
               {completedGoals.length} of {goals.length} goals completed
             </span>
           </div>
-          <div className="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
+          <div
+            role="progressbar"
+            aria-valuenow={Math.round(Math.min(100, overallProgress))}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Overall goal progress"
+            className="w-full bg-gray-200 rounded-full h-4 overflow-hidden"
+          >
             <div
               className="h-full bg-gradient-to-r from-blue-500 to-green-500 transition-all duration-500 ease-out"
               style={{ width: `${Math.min(100, overallProgress)}%` }}
@@ -356,7 +370,7 @@ const GoalProgress: React.FC<GoalProgressProps> = ({
           )}
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div data-testid="goal-cards" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {/* Show completed goals first */}
           {completedGoals.map(goal => {
             const progress = goalProgress.find(p => p.goalId === goal.id);

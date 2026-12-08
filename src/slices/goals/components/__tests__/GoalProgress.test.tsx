@@ -130,16 +130,17 @@ describe('GoalProgress', () => {
 
       expect(screen.getByText('Goals Overview')).toBeInTheDocument();
       expect(screen.getByText('$35,000')).toBeInTheDocument(); // Total target
-      expect(screen.getByText('$17,500')).toBeInTheDocument(); // Current amount
-      expect(screen.getByText('$17,500')).toBeInTheDocument(); // Remaining
+      // Current and remaining are both $17,500, so they legitimately appear twice
+      expect(screen.getAllByText('$17,500')).toHaveLength(2);
       expect(screen.getByText('50.0%')).toBeInTheDocument(); // Overall progress
     });
 
     it('should display overall progress bar', () => {
       render(<GoalProgress {...buildDefaultProps()} />);
 
-      const progressBar = screen.getByText('Overall Goal Progress').parentElement?.querySelector('[style*="width: 50%"]');
-      expect(progressBar).toBeInTheDocument();
+      const progressBar = screen.getByRole('progressbar', { name: 'Overall goal progress' });
+      expect(progressBar).toHaveAttribute('aria-valuenow', '50');
+      expect(progressBar).toHaveAttribute('aria-valuemax', '100');
     });
 
     it('should show completed goals count', () => {
@@ -186,9 +187,9 @@ describe('GoalProgress', () => {
     it('should render all goal cards', () => {
       render(<GoalProgress {...buildDefaultProps()} />);
 
-      expect(screen.getByText('Emergency Fund')).toBeInTheDocument();
-      expect(screen.getByText('Vacation Fund')).toBeInTheDocument();
-      expect(screen.getByText('Car Fund')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Emergency Fund' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Vacation Fund' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 3, name: 'Car Fund' })).toBeInTheDocument();
     });
 
     it('should display correct progress for each goal', () => {
@@ -210,9 +211,10 @@ describe('GoalProgress', () => {
     it('should show correct status badges', () => {
       render(<GoalProgress {...buildDefaultProps()} />);
 
-      expect(screen.getByText('Completed')).toBeInTheDocument();
-      expect(screen.getByText('On Track')).toBeInTheDocument();
-      expect(screen.getByText('Overdue')).toBeInTheDocument();
+      // Badges also appear in the status summary, so assert presence, not uniqueness
+      expect(screen.getAllByText('Completed').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('On Track').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Overdue').length).toBeGreaterThan(0);
     });
 
     it('should display remaining amounts and days', () => {
@@ -221,7 +223,7 @@ describe('GoalProgress', () => {
       expect(screen.getByText('$2,500')).toBeInTheDocument(); // Emergency Fund remaining
       expect(screen.getByText('30 days')).toBeInTheDocument(); // Emergency Fund days remaining
       expect(screen.getByText('$15,000')).toBeInTheDocument(); // Car Fund remaining
-      expect(screen.getByText('Overdue')).toBeInTheDocument(); // Car Fund overdue
+      expect(screen.getAllByText('Overdue').length).toBeGreaterThan(0); // Car Fund overdue
     });
 
     it('should show daily contribution requirements', () => {
@@ -267,8 +269,9 @@ describe('GoalProgress', () => {
       render(<GoalProgress {...buildDefaultProps()} />);
 
       expect(screen.getByText('Recent Achievements')).toBeInTheDocument();
-      expect(screen.getByText('Congratulations! You\'ve achieved your goal "Vacation Fund"!')).toBeInTheDocument();
-      expect(screen.getByText('Great progress! You\'ve reached 75% of your goal "Emergency Fund"')).toBeInTheDocument();
+      // Achievement text also surfaces on the matching goal card
+      expect(screen.getAllByText('Congratulations! You\'ve achieved your goal "Vacation Fund"!').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Great progress! You\'ve reached 75% of your goal "Emergency Fund"').length).toBeGreaterThan(0);
     });
 
     it('should limit achievement notifications to 3', () => {
@@ -303,7 +306,9 @@ describe('GoalProgress', () => {
       const mockOnGoalClick = vi.fn();
       render(<GoalProgress {...buildDefaultProps()} onGoalClick={mockOnGoalClick} />);
 
-      const emergencyFundCard = screen.getByText('Emergency Fund').closest('[class*="cursor-pointer"]');
+      const emergencyFundCard = screen
+        .getByRole('heading', { level: 3, name: 'Emergency Fund' })
+        .closest('[class*="cursor-pointer"]');
       expect(emergencyFundCard).toBeInTheDocument();
       
       if (emergencyFundCard) {
@@ -385,7 +390,7 @@ describe('GoalProgress', () => {
     it('should use grid layout for goal cards', () => {
       render(<GoalProgress {...buildDefaultProps()} />);
 
-      const goalContainer = screen.getByText('Your Goals').parentElement?.querySelector('[class*="grid"]');
+      const goalContainer = screen.getByTestId('goal-cards');
       expect(goalContainer).toBeInTheDocument();
       expect(goalContainer).toHaveClass('grid-cols-1', 'md:grid-cols-2', 'lg:grid-cols-3');
     });
@@ -397,8 +402,9 @@ describe('GoalProgress', () => {
 
       // Check for properly formatted currency (no decimals for whole numbers)
       expect(screen.getByText('$35,000')).toBeInTheDocument();
-      expect(screen.getByText('$17,500')).toBeInTheDocument();
-      expect(screen.getByText('$10,000')).toBeInTheDocument();
+      expect(screen.getAllByText('$17,500').length).toBeGreaterThan(0);
+      // Card amounts render as "current / target", not as standalone values
+      expect(screen.getByText('$7,500 / $10,000')).toBeInTheDocument();
     });
 
     it('should format dates correctly', () => {
@@ -462,13 +468,28 @@ describe('GoalProgress', () => {
         requiredDailyContribution: 0
       };
 
-      render(<GoalProgress 
-        goals={[]} 
-        goalProgress={[zeroProgress]} 
+      // A goal with a zero target must be in `goals` as well, otherwise the component
+      // correctly renders its empty state ("No Goals Set") and nothing else.
+      const zeroGoal = new Goal({
+        id: 'goal-zero',
+        name: 'Zero Goal',
+        targetAmount: 0,
+        currentAmount: 0,
+        targetDate: new Date('2026-06-01'),
+        accountId: 'account-1',
+        isCompleted: false,
+        createdAt: new Date('2024-01-01'),
+        updatedAt: new Date('2024-01-01')
+      });
+
+      render(<GoalProgress
+        goals={[zeroGoal]}
+        goalProgress={[zeroProgress]}
       />);
 
-      // Should handle division by zero gracefully
-      expect(screen.getByText('$0')).toBeInTheDocument();
+      // Divide-by-zero must not leak NaN into the rendered output
+      expect(screen.getByRole('heading', { level: 3, name: 'Zero Goal' })).toBeInTheDocument();
+      expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
     });
   });
 });
