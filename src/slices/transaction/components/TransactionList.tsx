@@ -461,7 +461,9 @@ export function TransactionList({
                                     <div className="flex flex-col items-center space-y-2">
                                         <Search className="w-8 h-8 text-gray-300" />
                                         <p>No transactions found</p>
-                                        {Object.keys(filters).length > 0 || searchQuery && (
+                                        {/* Parenthesised: `a || b && jsx` short-circuits to `true`,
+                                            so the button never rendered. */}
+                                        {(Object.keys(filters).length > 0 || Boolean(searchQuery)) && (
                                             <button
                                                 onClick={clearFilters}
                                                 className="text-blue-600 hover:text-blue-800 text-sm"
@@ -547,7 +549,7 @@ export function TransactionList({
             </div>
 
             {/* Pagination */}
-            {pagination.totalPages > 1 && (
+            {pagination.totalItems > 0 && (
                 <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
                     <div className="flex items-center space-x-2">
                         <span className="text-sm text-gray-700">
@@ -578,9 +580,9 @@ export function TransactionList({
                             <button
                                 onClick={() => handlePageChange(pagination.currentPage - 1)}
                                 disabled={pagination.currentPage === 1}
-                                className="p-2 rounded-md border border-gray-300 text-gray-500 hover:text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="p-2 rounded-md border border-gray-300 text-gray-500 hover:text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors" aria-label="Previous page"
                             >
-                                <ChevronLeft className="w-4 h-4" />
+                                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                             </button>
 
                             {/* Page numbers */}
@@ -613,9 +615,9 @@ export function TransactionList({
                             <button
                                 onClick={() => handlePageChange(pagination.currentPage + 1)}
                                 disabled={pagination.currentPage === pagination.totalPages}
-                                className="p-2 rounded-md border border-gray-300 text-gray-500 hover:text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="p-2 rounded-md border border-gray-300 text-gray-500 hover:text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors" aria-label="Next page"
                             >
-                                <ChevronRight className="w-4 h-4" />
+                                <ChevronRight className="w-4 h-4" aria-hidden="true" />
                             </button>
                         </div>
                     </div>
