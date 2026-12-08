@@ -30,11 +30,11 @@ const BudgetProgressBar = memo<BudgetProgressBarProps>(({ budget, progress }) =>
   const getStatusIcon = (status: 'safe' | 'warning' | 'danger') => {
     switch (status) {
       case 'safe':
-        return <CheckCircle className="w-4 h-4 text-green-600" />;
+        return <CheckCircle className="w-4 h-4 text-green-600" aria-hidden="true" />;
       case 'warning':
-        return <AlertTriangle className="w-4 h-4 text-yellow-600" />;
+        return <AlertTriangle className="w-4 h-4 text-yellow-600" aria-hidden="true" />;
       case 'danger':
-        return <XCircle className="w-4 h-4 text-red-600" />;
+        return <XCircle className="w-4 h-4 text-red-600" aria-hidden="true" />;
       default:
         return null;
     }
@@ -53,7 +53,12 @@ const BudgetProgressBar = memo<BudgetProgressBarProps>(({ budget, progress }) =>
     }
   };
 
-  const percentage = Math.min(100, progress.percentage);
+  // The bar caps at 100%, but the label must show real usage - clamping it here
+  // made an over-budget category read "100.0% used".
+  // Budget.percentage is capped at 100, so derive real usage here to keep "120.0% used"
+  // honest for over-budget categories.
+  const usagePercentage = budget.limit > 0 ? (budget.spent / budget.limit) * 100 : 0;
+  const barWidth = Math.min(100, usagePercentage);
 
   return (
     <div className={`p-4 rounded-lg border-2 ${getStatusBgColor(progress.status)} transition-all duration-200 hover:shadow-md`}>
@@ -62,6 +67,9 @@ const BudgetProgressBar = memo<BudgetProgressBarProps>(({ budget, progress }) =>
         <div className="flex items-center space-x-2">
           {getStatusIcon(progress.status)}
           <h3 className="font-semibold text-gray-800">{budget.category}</h3>
+          <span className="text-xs font-medium text-gray-700">
+            {progress.status === 'safe' ? 'On Track' : progress.status === 'warning' ? 'Watch Spending' : 'Over Budget'}
+          </span>
         </div>
         <div className="text-sm text-gray-600">
           {budget.period === 'monthly' ? 'Monthly' : 'Weekly'}
@@ -72,7 +80,7 @@ const BudgetProgressBar = memo<BudgetProgressBarProps>(({ budget, progress }) =>
       <div className="mb-3">
         <div className="flex justify-between items-center mb-1">
           <span className="text-sm font-medium text-gray-700">
-            {percentage.toFixed(1)}% used
+            {usagePercentage.toFixed(1)}% used
           </span>
           <span className="text-sm text-gray-600">
             {budget.daysRemaining} days left
@@ -81,7 +89,7 @@ const BudgetProgressBar = memo<BudgetProgressBarProps>(({ budget, progress }) =>
         <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
           <div
             className={`h-full transition-all duration-500 ease-out ${getStatusColor(progress.status)}`}
-            style={{ width: `${percentage}%` }}
+            style={{ width: `${barWidth}%` }}
           />
         </div>
       </div>
@@ -113,7 +121,7 @@ const BudgetProgressBar = memo<BudgetProgressBarProps>(({ budget, progress }) =>
       )}
       {progress.status === 'warning' && (
         <div className="mt-3 p-2 bg-yellow-100 border border-yellow-300 rounded text-sm text-yellow-800">
-          You've used {percentage.toFixed(1)}% of your budget
+          You've used {usagePercentage.toFixed(1)}% of your budget
         </div>
       )}
     </div>
