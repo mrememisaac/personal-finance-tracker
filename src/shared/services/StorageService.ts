@@ -301,16 +301,18 @@ export class StorageService {
   }
 
   // JSON serialization helpers for Date objects
-  private dateReplacer(value: any): any {
+  // NOTE: JSON.stringify/parse invoke these as (key, value) — the value is the SECOND argument.
+  // Reading the first argument as the value made the root replacer return '' and persisted `""`.
+  private dateReplacer(_key: string, value: unknown): unknown {
     if (value instanceof Date) {
       return { __type: 'Date', value: value.toISOString() };
     }
     return value;
   }
 
-  private dateReviver(value: any): any {
-    if (value && typeof value === 'object' && value.__type === 'Date') {
-      return new Date(value.value);
+  private dateReviver(_key: string, value: unknown): unknown {
+    if (value && typeof value === 'object' && (value as { __type?: string }).__type === 'Date') {
+      return new Date((value as { value: string }).value);
     }
     return value;
   }
