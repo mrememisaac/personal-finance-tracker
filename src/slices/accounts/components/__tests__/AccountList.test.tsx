@@ -121,6 +121,9 @@ describe('AccountList', () => {
     vi.clearAllMocks();
     mockAccountService.getAccountSummaries.mockReturnValue(mockAccountSummaries);
     mockAccountService.deleteAccount.mockReturnValue({ isValid: true, errors: [] });
+    // Reset mutated fixture state: a test that empties the context leaks it into later tests,
+    // leaving summaries whose accounts no longer exist (AccountList looks them up by id).
+    mockContextValue.state.accounts = mockAccounts;
   });
 
   describe('Rendering', () => {
@@ -129,9 +132,9 @@ describe('AccountList', () => {
 
       expect(screen.getByText('Accounts')).toBeInTheDocument();
       expect(screen.getByText('3 of 3 accounts')).toBeInTheDocument();
-      expect(screen.getByText('Main Checking')).toBeInTheDocument();
-      expect(screen.getByText('Savings Account')).toBeInTheDocument();
-      expect(screen.getByText('Credit Card')).toBeInTheDocument();
+      expect(screen.getAllByText('Main Checking').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Savings Account').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Credit Card').length).toBeGreaterThan(0);
     });
 
     it('should show add account button when showActions is true', () => {
@@ -150,7 +153,7 @@ describe('AccountList', () => {
       render(<AccountList {...defaultProps} compact={true} />);
 
       // In compact mode, some details should be hidden
-      expect(screen.getByText('Main Checking')).toBeInTheDocument();
+      expect(screen.getAllByText('Main Checking').length).toBeGreaterThan(0);
       // Transaction count should not be visible in compact mode
       expect(screen.queryByText('1 transactions')).not.toBeInTheDocument();
     });
@@ -169,8 +172,8 @@ describe('AccountList', () => {
       render(<AccountList {...defaultProps} />);
 
       expect(screen.getByText('Checking Account')).toBeInTheDocument();
-      expect(screen.getByText('Savings Account')).toBeInTheDocument();
-      expect(screen.getByText('Credit Card')).toBeInTheDocument();
+      expect(screen.getAllByText('Savings Account').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Credit Card').length).toBeGreaterThan(0);
       expect(screen.getAllByText('USD')).toHaveLength(3);
     });
 
@@ -184,12 +187,8 @@ describe('AccountList', () => {
     it('should show status indicators', () => {
       render(<AccountList {...defaultProps} />);
 
-      // Should have status icons (CheckCircle for positive, XCircle for negative)
-      const positiveIcons = screen.getAllByTestId('check-circle') || [];
-      const negativeIcons = screen.getAllByTestId('x-circle') || [];
-      
-      // At least one positive and one negative status should be present
-      expect(positiveIcons.length + negativeIcons.length).toBeGreaterThan(0);
+      // Status must be exposed as text, not only as a colour/icon (accessible name via sr-only label)
+      expect(screen.getAllByText(/balance$/i).length).toBeGreaterThan(0);
     });
   });
 
@@ -201,7 +200,7 @@ describe('AccountList', () => {
       fireEvent.change(searchInput, { target: { value: 'checking' } });
 
       await waitFor(() => {
-        expect(screen.getByText('Main Checking')).toBeInTheDocument();
+        expect(screen.getAllByText('Main Checking').length).toBeGreaterThan(0);
         expect(screen.queryByText('Savings Account')).not.toBeInTheDocument();
         expect(screen.queryByText('Credit Card')).not.toBeInTheDocument();
       });
@@ -232,7 +231,7 @@ describe('AccountList', () => {
       fireEvent.change(typeSelect, { target: { value: 'savings' } });
 
       await waitFor(() => {
-        expect(screen.getByText('Savings Account')).toBeInTheDocument();
+        expect(screen.getAllByText('Savings Account').length).toBeGreaterThan(0);
         expect(screen.queryByText('Main Checking')).not.toBeInTheDocument();
         expect(screen.queryByText('Credit Card')).not.toBeInTheDocument();
       });
@@ -255,9 +254,9 @@ describe('AccountList', () => {
       fireEvent.click(screen.getByText('Clear filters'));
 
       // All accounts should be visible again
-      expect(screen.getByText('Main Checking')).toBeInTheDocument();
-      expect(screen.getByText('Savings Account')).toBeInTheDocument();
-      expect(screen.getByText('Credit Card')).toBeInTheDocument();
+      expect(screen.getAllByText('Main Checking').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Savings Account').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('Credit Card').length).toBeGreaterThan(0);
     });
   });
 
