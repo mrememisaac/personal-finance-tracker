@@ -364,3 +364,23 @@ describe('StorageService', () => {
         });
     });
 });
+// Key isolation: a scoped service (as used by the in-app test harness) must never
+// read or write a real user's keys.
+describe('Key isolation', () => {
+    it('writes only to injected keys', () => {
+        const scoped = new StorageService({ storageKey: '__test__-data', backupKey: '__test__-backup' });
+        const saved = scoped.saveData({ accounts: [], transactions: [], budgets: [], goals: [] });
+
+        expect(saved).toBe(true);
+        expect(mockStorage.getItem('__test__-data')).not.toBeNull();
+        expect(mockStorage.getItem('personal-finance-data')).toBeNull();
+    });
+
+    it('never touches a real user key when loading', () => {
+        mockStorage.setItem('personal-finance-data', 'real-user-payload');
+        const scoped = new StorageService({ storageKey: '__test__-data', backupKey: '__test__-backup' });
+
+        scoped.loadData();
+        expect(mockStorage.getItem('personal-finance-data')).toBe('real-user-payload');
+    });
+});

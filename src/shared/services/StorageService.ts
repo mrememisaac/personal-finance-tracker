@@ -55,14 +55,25 @@ export interface BackupData extends StorageData {
   appVersion: string;
 }
 
+export interface StorageServiceOptions {
+  encryptionKey?: string;
+  storageKey?: string;
+  backupKey?: string;
+}
+
 export class StorageService {
   private encryption: SimpleEncryption;
-  private readonly STORAGE_KEY = 'personal-finance-data';
-  private readonly BACKUP_KEY = 'personal-finance-backup';
+  private readonly STORAGE_KEY: string;
+  private readonly BACKUP_KEY: string;
   private readonly VERSION = '1.0.0';
 
-  constructor(encryptionKey?: string) {
-    this.encryption = new SimpleEncryption(encryptionKey);
+  constructor(options: string | StorageServiceOptions = {}) {
+    // Backwards compatible with the old `new StorageService('key')` form.
+    const opts: StorageServiceOptions = typeof options === 'string' ? { encryptionKey: options } : options;
+    this.encryption = new SimpleEncryption(opts.encryptionKey);
+    // Keys are injectable so test harnesses can never write to a real user's data.
+    this.STORAGE_KEY = opts.storageKey ?? 'personal-finance-data';
+    this.BACKUP_KEY = opts.backupKey ?? 'personal-finance-backup';
   }
 
   // Save data to localStorage with encryption

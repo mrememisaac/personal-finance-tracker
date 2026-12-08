@@ -162,7 +162,7 @@ function MainApp() {
                 Verify the accuracy of calculations and functionality
               </p>
             </div>
-            <TestDashboard />
+            {import.meta.env.DEV && <TestDashboard />}
           </div>
         );
 

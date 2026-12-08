@@ -25,7 +25,7 @@ interface NavTab {
   shortcut?: string;
 }
 
-const tabs: NavTab[] = [
+const allTabs: NavTab[] = [
   {
     id: 'dashboard',
     label: 'Dashboard',
@@ -76,6 +76,8 @@ const tabs: NavTab[] = [
     shortcut: '7'
   }
 ];
+// The testing harness is a dev-only tool: keep it out of production builds.
+const tabs: NavTab[] = import.meta.env.DEV ? allTabs : allTabs.filter(tab => tab.id !== 'testing');
 
 export function Navigation({ activeTab, onTabChange }: NavigationProps) {
   const { announceMessage } = useAccessibility();

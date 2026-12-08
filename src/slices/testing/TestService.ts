@@ -55,6 +55,9 @@ export interface TestResults {
   };
 }
 
+// The harness must never read or write a real user's persisted data.
+const TEST_STORAGE_SCOPE = { storageKey: '__test__-finance-data', backupKey: '__test__-finance-backup' } as const;
+
 export class TestService {
   state: AppState;
   dispatch: (action: AppAction) => void;
@@ -696,7 +699,7 @@ export class TestService {
     tests.push(this.runTest(
       'Storage availability',
       () => {
-        const storageService = new StorageService();
+        const storageService = new StorageService(TEST_STORAGE_SCOPE);
         const expected = true;
         const actual = storageService.isStorageAvailable();
         return { expected, actual };
@@ -707,7 +710,7 @@ export class TestService {
     tests.push(this.runTest(
       'Data save and load',
       () => {
-        const storageService = new StorageService();
+        const storageService = new StorageService(TEST_STORAGE_SCOPE);
         const testData = {
           accounts: [],
           transactions: [],
@@ -731,7 +734,7 @@ export class TestService {
     tests.push(this.runTest(
       'Data export',
       () => {
-        const storageService = new StorageService();
+        const storageService = new StorageService(TEST_STORAGE_SCOPE);
         const exportResult = storageService.exportData();
 
         const expected = { hasData: true, isString: true };
@@ -747,7 +750,7 @@ export class TestService {
     tests.push(this.runTest(
       'Storage info',
       () => {
-        const storageService = new StorageService();
+        const storageService = new StorageService(TEST_STORAGE_SCOPE);
         const info = storageService.getStorageInfo();
 
         const expected = { hasUsed: true, hasAvailable: true, hasPercentage: true };
@@ -934,7 +937,7 @@ export class TestService {
     tests.push(this.runTest(
       'Storage error handling',
       () => {
-        const storageService = new StorageService();
+        const storageService = new StorageService(TEST_STORAGE_SCOPE);
 
         // Test with invalid data
         let errorHandled = true;
