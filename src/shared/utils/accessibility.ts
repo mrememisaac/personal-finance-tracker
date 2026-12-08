@@ -8,7 +8,7 @@ export interface AccessibilityOptions {
 }
 
 export class AccessibilityManager {
-  private static instance: AccessibilityManager;
+  private static instance: AccessibilityManager | null = null;
   private announcer: HTMLElement | null = null;
   private options: AccessibilityOptions;
 
@@ -290,7 +290,7 @@ export class AccessibilityManager {
     if (this.announcer && this.announcer.parentNode) {
       this.announcer.parentNode.removeChild(this.announcer);
     }
-    AccessibilityManager.instance = null as any;
+    AccessibilityManager.instance = null;
   }
 }
 
@@ -304,7 +304,7 @@ export function useAccessibility(options?: AccessibilityOptions) {
     focusElement: (element: HTMLElement | null, options?: FocusOptions) => 
       manager.focusElement(element, options),
     trapFocus: (container: HTMLElement) => manager.trapFocus(container),
-    addKeyboardNavigation: (container: HTMLElement, options?: any) => 
+    addKeyboardNavigation: (container: HTMLElement, options?: Parameters<AccessibilityManager['addKeyboardNavigation']>[1]) => 
       manager.addKeyboardNavigation(container, options),
     generateId: (prefix?: string) => manager.generateId(prefix),
     prefersReducedMotion: () => manager.prefersReducedMotion(),
@@ -361,7 +361,7 @@ export const a11yUtils = {
   },
 
   // Create accessible modal props
-  modal: (title: string) => {
+  modal: (_title: string) => {
     const titleId = AccessibilityManager.getInstance().generateId('modal-title');
     return {
       modal: {
@@ -380,7 +380,7 @@ export const a11yUtils = {
   },
 
   // Create accessible table props
-  table: (caption: string) => {
+  table: (_caption: string) => {
     const captionId = AccessibilityManager.getInstance().generateId('table-caption');
     return {
       table: {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Account } from '../../../shared/types';
 import { Plus } from 'lucide-react';
 import { useAppContext } from '../../../shared/context/AppContext';
 import { AccountForm } from './AccountForm';
@@ -7,7 +8,7 @@ export function AccountFormContainer() {
   const [isOpen, setIsOpen] = useState(false);
   const { dispatch } = useAppContext();
 
-  const handleSubmit = (accountData: any) => {
+  const handleSubmit = (accountData: Omit<Account, 'id' | 'createdAt' | 'updatedAt'>) => {
     const newAccount = {
       ...accountData,
       id: crypto.randomUUID(),

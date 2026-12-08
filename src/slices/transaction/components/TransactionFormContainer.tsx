@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Transaction } from '../../../shared/types';
 import { Plus } from 'lucide-react';
 import { useAppContext } from '../../../shared/context/AppContext';
 import { TransactionForm } from './TransactionForm';
@@ -7,7 +8,7 @@ export function TransactionFormContainer() {
   const [isOpen, setIsOpen] = useState(false);
   const { dispatch } = useAppContext();
 
-  const handleSubmit = (transactionData: any) => {
+  const handleSubmit = (transactionData: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>) => {
     const newTransaction = {
       ...transactionData,
       id: crypto.randomUUID(),

@@ -2,7 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AppProvider } from '../shared/context/AppContext';
-import { ServiceProvider, useServices } from './ServiceIntegration';
+import { ServiceProvider } from './ServiceIntegration';
+import { useServices } from './useServices';
 
 // Mock auth components
 vi.mock('../slices/auth', () => ({

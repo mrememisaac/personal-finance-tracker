@@ -118,7 +118,7 @@ export const APP_LIMITS = {
 // Validation patterns
 export const VALIDATION_PATTERNS = {
   EMAIL: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-  PHONE: /^\+?[\d\s\-\(\)]+$/,
+  PHONE: /^\+?[\d\s()-]+$/,
   CURRENCY_AMOUNT: /^\d+(\.\d{1,2})?$/,
 } as const;
 

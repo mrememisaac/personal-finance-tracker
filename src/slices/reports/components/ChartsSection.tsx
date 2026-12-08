@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, Suspense, memo } from 'react';
+import React, { useMemo, useState, Suspense, memo } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,

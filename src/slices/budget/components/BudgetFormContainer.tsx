@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Budget } from '../../../shared/types';
 import { Plus } from 'lucide-react';
 import { useAppContext } from '../../../shared/context/AppContext';
 import { BudgetForm } from './BudgetForm';
@@ -7,7 +8,7 @@ export function BudgetFormContainer() {
   const [isOpen, setIsOpen] = useState(false);
   const { dispatch } = useAppContext();
 
-  const handleSubmit = (budgetData: any) => {
+  const handleSubmit = (budgetData: Omit<Budget, 'id' | 'createdAt' | 'updatedAt' | 'endDate'> & { endDate?: Date }) => {
     const newBudget = {
       ...budgetData,
       id: crypto.randomUUID(),

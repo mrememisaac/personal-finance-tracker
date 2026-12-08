@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import type { Account } from '../Account';
 import { X, DollarSign, Building, CreditCard, Type } from 'lucide-react';
 import { useAppContext } from '../../../shared/context/AppContext';
 import { AccountService } from '../services/AccountService';
@@ -188,7 +189,7 @@ export function AccountForm({ isOpen, onClose, account, onSuccess }: AccountForm
         currency: formData.currency,
       };
 
-      let result: ValidationResult & { account?: any };
+      let result: ValidationResult & { account?: Account };
 
       if (account) {
         // Update existing account

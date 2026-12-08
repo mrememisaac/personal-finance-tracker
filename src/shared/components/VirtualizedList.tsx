@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, memo } from 'react';
+import React, { useState, useRef, useMemo, memo } from 'react';
 
 interface VirtualizedListProps<T> {
   items: T[];
@@ -20,7 +20,7 @@ export const VirtualizedList = memo(function VirtualizedList<T>({
   const [scrollTop, setScrollTop] = useState(0);
   const scrollElementRef = useRef<HTMLDivElement>(null);
 
-  const { startIndex, endIndex, visibleItems, totalHeight, offsetY } = useMemo(() => {
+  const { startIndex, visibleItems, totalHeight, offsetY } = useMemo(() => {
     const itemCount = items.length;
     const visibleCount = Math.ceil(containerHeight / itemHeight);
     

@@ -111,8 +111,8 @@ export function AccountList({
 
     // Apply sorting
     filtered.sort((a, b) => {
-      let aVal: any;
-      let bVal: any;
+      let aVal: string | number | Date;
+      let bVal: string | number | Date;
 
       if (filters.sortBy === 'createdAt') {
         const aAccount = accounts.find(acc => acc.id === a.id);
@@ -120,11 +120,11 @@ export function AccountList({
         aVal = aAccount?.createdAt.getTime() || 0;
         bVal = bAccount?.createdAt.getTime() || 0;
       } else {
-        aVal = (a as any)[filters.sortBy];
-        bVal = (b as any)[filters.sortBy];
+        aVal = a[filters.sortBy] as string | number | Date;
+        bVal = b[filters.sortBy] as string | number | Date;
       }
 
-      if (typeof aVal === 'string') {
+      if (typeof aVal === 'string' && typeof bVal === 'string') {
         aVal = aVal.toLowerCase();
         bVal = bVal.toLowerCase();
       }

@@ -74,7 +74,7 @@ export function TransactionForm({ isOpen, onClose, transaction, onSuccess }: Tra
       
       // Check if category is custom (not in predefined lists)
       const isCustomCategory = ![...DEFAULT_EXPENSE_CATEGORIES, ...DEFAULT_INCOME_CATEGORIES]
-        .includes(transaction.category as any);
+        .includes(transaction.category as (typeof DEFAULT_EXPENSE_CATEGORIES)[number]);
       setShowCustomCategory(isCustomCategory);
     } else {
       // Reset form for new transaction

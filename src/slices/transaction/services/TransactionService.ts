@@ -202,19 +202,19 @@ export class TransactionService {
    */
   private sortTransactions(transactions: Transaction[], field: keyof ITransaction, direction: 'asc' | 'desc'): Transaction[] {
     return [...transactions].sort((a, b) => {
-      let aVal = a[field];
-      let bVal = b[field];
+      let aVal: string | number | Date | undefined = a[field] as string | number | Date | undefined;
+      let bVal: string | number | Date | undefined = b[field] as string | number | Date | undefined;
 
       // Handle date comparison
       if (aVal instanceof Date && bVal instanceof Date) {
-        aVal = aVal.getTime() as any;
-        bVal = bVal.getTime() as any;
+        aVal = aVal.getTime();
+        bVal = bVal.getTime();
       }
 
       // Handle string comparison (case insensitive)
       if (typeof aVal === 'string' && typeof bVal === 'string') {
-        aVal = aVal.toLowerCase() as any;
-        bVal = bVal.toLowerCase() as any;
+        aVal = aVal.toLowerCase();
+        bVal = bVal.toLowerCase();
       }
 
       if (aVal !== undefined && bVal !== undefined) {
@@ -353,6 +353,18 @@ export class TransactionService {
   /**
    * Export transactions to CSV format
    */
+  /**
+   * Escape a CSV field: quote it, double embedded quotes, and neutralise spreadsheet
+   * formula injection (=, +, -, @, tab, CR) which Excel/Sheets will execute on open.
+   */
+  private escapeCsvField(value: string | undefined | null): string {
+    let field = value ?? '';
+    if (/^[=+\-@\t\r]/.test(field)) {
+      field = `'${field}`;
+    }
+    return `"${field.replace(/"/g, '""')}"`;
+  }
+
   exportToCSV(transactions?: Transaction[]): string {
     const txns = transactions || this.getFilteredTransactions();
 
@@ -373,21 +385,25 @@ export class TransactionService {
       'Updated At'
     ];
 
-    // Convert transactions to CSV rows
+    // Convert transactions to CSV rows. Amount stays numeric (unquoted): quoting or
+    // prefixing it would stop spreadsheets treating it as a number.
     const rows = txns.map(t => [
-      t.formattedDate,
-      `"${t.description.replace(/"/g, '""')}"`, // Escape quotes in description
-      t.category,
-      t.type,
+      this.escapeCsvField(t.formattedDate),
+      this.escapeCsvField(t.description),
+      this.escapeCsvField(t.category),
+      this.escapeCsvField(t.type),
       t.amount.toString(),
-      t.accountId,
-      t.tags ? `"${t.tags.join(', ')}"` : '',
-      t.createdAt.toISOString(),
-      t.updatedAt.toISOString()
+      this.escapeCsvField(t.accountId),
+      this.escapeCsvField(t.tags ? t.tags.join(', ') : ''),
+      this.escapeCsvField(t.createdAt.toISOString()),
+      this.escapeCsvField(t.updatedAt.toISOString())
     ]);
 
-    // Combine headers and rows
-    const csvContent = [headers.join(','), ...rows.map(row => row.join(','))].join('\n');
+    // Combine headers and rows (CRLF per RFC 4180)
+    const csvContent = [
+      headers.map(header => this.escapeCsvField(header)).join(','),
+      ...rows.map(row => row.join(','))
+    ].join('\r\n');
 
     return csvContent;
   }

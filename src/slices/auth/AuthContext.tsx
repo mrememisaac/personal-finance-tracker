@@ -65,13 +65,14 @@ function authReducer(state: ExtendedAuthState, action: AuthAction): ExtendedAuth
         sessionExpiry: null,
       };
 
-    case 'REFRESH_SESSION':
+    case 'REFRESH_SESSION': {
       const authState = authService.getAuthState();
       return {
         ...state,
         ...authState,
         error: null,
       };
+    }
 
     case 'CLEAR_ERROR':
       return {

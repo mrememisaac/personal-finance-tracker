@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useAppContext } from '../shared/context/AppContext';
+import { ServiceContext } from './ServiceContext';
 
 // Import all services
 import { TransactionService } from '../slices/transaction';
@@ -8,17 +9,6 @@ import { BudgetService } from '../slices/budget';
 import { GoalService } from '../slices/goals';
 import { ReportService } from '../slices/reports';
 import { TestService } from '../slices/testing';
-
-interface ServiceContextType {
-  transactionService: TransactionService;
-  accountService: AccountService;
-  budgetService: BudgetService;
-  goalService: GoalService;
-  reportService: ReportService;
-  testService: TestService;
-}
-
-const ServiceContext = createContext<ServiceContextType | undefined>(undefined);
 
 interface ServiceProviderProps {
   children: React.ReactNode;
@@ -62,35 +52,3 @@ export function ServiceProvider({ children }: ServiceProviderProps) {
   );
 }
 
-export function useServices() {
-  const context = useContext(ServiceContext);
-  if (context === undefined) {
-    throw new Error('useServices must be used within a ServiceProvider');
-  }
-  return context;
-}
-
-// Individual service hooks for convenience
-export function useTransactionService() {
-  return useServices().transactionService;
-}
-
-export function useAccountService() {
-  return useServices().accountService;
-}
-
-export function useBudgetService() {
-  return useServices().budgetService;
-}
-
-export function useGoalService() {
-  return useServices().goalService;
-}
-
-export function useReportService() {
-  return useServices().reportService;
-}
-
-export function useTestService() {
-  return useServices().testService;
-}

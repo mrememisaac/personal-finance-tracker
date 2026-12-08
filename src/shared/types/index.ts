@@ -69,8 +69,8 @@ export interface ChartData {
 export interface TestResult {
   name: string;
   passed: boolean;
-  expected: any;
-  actual: any;
+  expected: unknown;
+  actual: unknown;
   error?: string;
 }
 
@@ -120,7 +120,7 @@ export type ErrorType = typeof ErrorType[keyof typeof ErrorType];
 export interface AppError {
   type: ErrorType;
   message: string;
-  details?: any;
+  details?: unknown;
   timestamp: Date;
 } 
 

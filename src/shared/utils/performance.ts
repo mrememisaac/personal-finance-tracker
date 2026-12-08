@@ -99,7 +99,7 @@ export class PerformanceMonitor {
   // Get memory usage (if available)
   getMemoryUsage(): number | undefined {
     if ('memory' in performance) {
-      return (performance as any).memory.usedJSHeapSize;
+      return (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
     }
     return undefined;
   }
@@ -131,12 +131,12 @@ export function usePerformanceMonitor(componentName: string) {
 }
 
 // Debounce utility for performance optimization
-export function debounce<T extends (...args: any[]) => any>(
+export function debounce<T extends (...args: never[]) => unknown>(
   func: T,
   wait: number,
   immediate?: boolean
 ): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout | null = null;
+  let timeout: ReturnType<typeof setTimeout> | null = null;
 
   return function executedFunction(...args: Parameters<T>) {
     const later = () => {
@@ -154,7 +154,7 @@ export function debounce<T extends (...args: any[]) => any>(
 }
 
 // Throttle utility for performance optimization
-export function throttle<T extends (...args: any[]) => any>(
+export function throttle<T extends (...args: never[]) => unknown>(
   func: T,
   limit: number
 ): (...args: Parameters<T>) => void {
@@ -170,7 +170,7 @@ export function throttle<T extends (...args: any[]) => any>(
 }
 
 // Memoization utility
-export function memoize<T extends (...args: any[]) => any>(
+export function memoize<T extends (...args: never[]) => unknown>(
   fn: T,
   getKey?: (...args: Parameters<T>) => string
 ): T {
@@ -183,7 +183,7 @@ export function memoize<T extends (...args: any[]) => any>(
       return cache.get(key)!;
     }
 
-    const result = fn(...args);
+    const result = fn(...args) as ReturnType<T>;
     cache.set(key, result);
 
     // Prevent memory leaks by limiting cache size

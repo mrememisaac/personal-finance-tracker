@@ -367,15 +367,47 @@ describe('TransactionService', () => {
     });
   });
 
+  describe('exportToCSV safety', () => {
+    const hostile = (overrides: Partial<ITransaction>): ITransaction => ({
+      ...mockTransactions[0],
+      ...overrides
+    });
+
+    it('keeps a category containing a comma inside one field', () => {
+      mockGetTransactions.mockReturnValue([hostile({ category: 'Food, Dining' })]);
+
+      const row = service.exportToCSV().split('\r\n')[1];
+      expect(row).toContain('"Food, Dining"');
+    });
+
+    it('doubles embedded quotes', () => {
+      mockGetTransactions.mockReturnValue([hostile({ description: 'Said "hi"' })]);
+
+      expect(service.exportToCSV()).toContain('"Said ""hi"""');
+    });
+
+    it('neutralises spreadsheet formula injection', () => {
+      mockGetTransactions.mockReturnValue([hostile({ description: "=cmd|'/c calc'!A1" })]);
+
+      expect(service.exportToCSV()).toContain('"\'=cmd|\'/c calc\'!A1"');
+    });
+
+    it('leaves the amount numeric and unquoted', () => {
+      mockGetTransactions.mockReturnValue([hostile({ amount: 12.5 })]);
+
+      expect(service.exportToCSV()).toContain(',12.5,');
+    });
+  });
+
   describe('Export Operations', () => {
     describe('exportToCSV', () => {
       it('should export transactions to CSV format', () => {
         const csv = service.exportToCSV();
 
-        expect(csv).toContain('Date,Description,Category,Type,Amount');
+        expect(csv).toContain('"Date","Description","Category","Type","Amount"');
         expect(csv).toContain('Salary');
         expect(csv).toContain('Groceries');
-        expect(csv.split('\n')).toHaveLength(6); // Header + 5 transactions
+        expect(csv.split('\r\n')).toHaveLength(6); // Header + 5 transactions
       });
 
       it('should handle empty transaction list', () => {

@@ -233,7 +233,7 @@ export class ReportService {
   /**
    * Get chart data based on type and parameters
    */
-  getChartData(type: ChartType, dateRange: DateRange, options?: any): ChartData {
+  getChartData(type: ChartType, dateRange: DateRange, options?: { months?: number }): ChartData {
     switch (type) {
       case 'line':
         return this.getMonthlyTrendsChartData(options?.months || 12);

@@ -519,14 +519,14 @@ export class AccountService {
 
       // Handle date comparison
       if (aVal instanceof Date && bVal instanceof Date) {
-        aVal = aVal.getTime() as any;
-        bVal = bVal.getTime() as any;
+        aVal = aVal.getTime();
+        bVal = bVal.getTime();
       }
 
       // Handle string comparison (case insensitive)
       if (typeof aVal === 'string' && typeof bVal === 'string') {
-        aVal = aVal.toLowerCase() as any;
-        bVal = bVal.toLowerCase() as any;
+        aVal = aVal.toLowerCase();
+        bVal = bVal.toLowerCase();
       }
 
       if (aVal < bVal) return direction === 'asc' ? -1 : 1;

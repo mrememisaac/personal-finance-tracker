@@ -44,5 +44,5 @@ export function BudgetOverviewContainer() {
     };
   });
 
-  return <BudgetOverview budgets={budgetsWithProgress as any} />;
+  return <BudgetOverview budgets={budgetsWithProgress as unknown as Parameters<typeof BudgetOverview>[0]['budgets']} />;
 }
