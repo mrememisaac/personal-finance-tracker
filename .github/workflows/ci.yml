@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main, feature/landing-page ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   build-and-test:
@@ -12,14 +12,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node
-        uses: pnpm/action-setup@v2
+        uses: actions/setup-node@v4
         with:
-          version: '20'
+          node-version-file: .node-version
+      # Pin pnpm explicitly (the lockfile is v9). A `packageManager` field would make
+      # pnpm 12 add itself to the lockfile, which bloats it with @pnpm/exe packages.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.23.0
       - name: Install deps
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
       - name: Build
         run: pnpm build
       - name: Run tests
-        run: pnpm test -- --run
+        run: pnpm test:run
       - name: Run landing page accessibility audit
-        run: pnpm build && pnpm a11y:landing
+        run: pnpm a11y:landing
