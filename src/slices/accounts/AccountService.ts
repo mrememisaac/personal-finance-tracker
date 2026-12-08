@@ -1,29 +1,25 @@
-import type { AppState, AppAction } from '../../shared/types';
+import type { Dispatch } from 'react';
+import type { AppState, AppAction, Account as IAccount } from '../../shared/types';
 import { Account } from './Account';
 
 export class AccountService {
   state: AppState;
-  dispatch: React.Dispatch<AppAction>;
+  dispatch: Dispatch<AppAction>;
 
   constructor(
     state: AppState,
-    dispatch: React.Dispatch<AppAction>
+    dispatch: Dispatch<AppAction>
   ) {
     this.state = state;
     this.dispatch = dispatch;
   }
 
-  createAccount(account: Omit<Account, 'id' | 'createdAt' | 'updatedAt'>): Account {
-    const newAccount: Account = {
-      ...account,
-      id: crypto.randomUUID(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+  createAccount(account: Omit<IAccount, 'id' | 'createdAt' | 'updatedAt'>): Account {
+    const newAccount = Account.create(account);
 
     this.dispatch({
       type: 'ADD_ACCOUNT',
-      payload: newAccount,
+      payload: newAccount.toJSON(),
     });
 
     return newAccount;

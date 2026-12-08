@@ -1,3 +1,4 @@
+import type { Dispatch } from 'react';
 import type { AppState, AppAction } from '../../shared/types';
 import type { TransactionService } from '../transaction/TransactionService';
 import type { AccountService } from '../accounts/AccountService';
@@ -27,11 +28,11 @@ export class ReportService {
   private accountService?: AccountService;
   private budgetService?: BudgetService;
   state: AppState;
-  dispatch: React.Dispatch<AppAction>;
+  dispatch: Dispatch<AppAction>;
 
   constructor(
     state: AppState,
-    dispatch: React.Dispatch<AppAction>
+    dispatch: Dispatch<AppAction>
   ) {
     this.state = state;
     this.dispatch = dispatch;

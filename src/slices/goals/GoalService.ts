@@ -1,3 +1,4 @@
+import type { Dispatch } from 'react';
 import type { AppState, AppAction, Goal as IGoal } from '../../shared/types';
 import { Goal } from './Goal';
 import type { AccountService } from '../accounts/AccountService';
@@ -5,11 +6,11 @@ import type { AccountService } from '../accounts/AccountService';
 export class GoalService {
   private accountService?: AccountService;
   state: AppState;
-  dispatch: React.Dispatch<AppAction>;
+  dispatch: Dispatch<AppAction>;
 
   constructor(
     state: AppState,
-    dispatch: React.Dispatch<AppAction>
+    dispatch: Dispatch<AppAction>
   ) {
     this.state = state;
     this.dispatch = dispatch;
@@ -19,18 +20,12 @@ export class GoalService {
     this.accountService = accountService;
   }
 
-  createGoal(goal: Omit<Goal, 'id' | 'createdAt' | 'updatedAt'>): Goal {
-    const newGoal: Goal = {
-      ...goal,
-      id: crypto.randomUUID(),
-      isCompleted: false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+  createGoal(goal: Omit<IGoal, 'id' | 'createdAt' | 'updatedAt' | 'isCompleted'>): Goal {
+    const newGoal = Goal.create(goal);
 
     this.dispatch({
       type: 'ADD_GOAL',
-      payload: newGoal,
+      payload: newGoal.toJSON(),
     });
 
     return newGoal;

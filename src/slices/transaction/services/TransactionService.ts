@@ -1,3 +1,4 @@
+import type { Dispatch } from 'react';
 import type {
   Transaction as ITransaction,
   TransactionFilters,
@@ -15,11 +16,11 @@ import {
 } from '../../../shared/utils';
 
 export class TransactionService {
-  private dispatch: React.Dispatch<AppAction>;
+  private dispatch: Dispatch<AppAction>;
   private getTransactions: () => ITransaction[];
 
   constructor(
-    dispatch: React.Dispatch<AppAction>,
+    dispatch: Dispatch<AppAction>,
     getTransactions: () => ITransaction[]
   ) {
     this.dispatch = dispatch;

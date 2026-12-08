@@ -1,3 +1,4 @@
+import type { Dispatch } from 'react';
 import type { AppState, AppAction, Transaction as ITransaction } from '../../shared/types';
 import { Transaction } from './Transaction';
 import type { BudgetService } from '../budget/BudgetService';
@@ -7,11 +8,11 @@ export class TransactionService {
   private budgetService?: BudgetService;
   private accountService?: AccountService;
   state: AppState;
-  dispatch: React.Dispatch<AppAction>;
+  dispatch: Dispatch<AppAction>;
 
   constructor(
     state: AppState,
-    dispatch: React.Dispatch<AppAction>
+    dispatch: Dispatch<AppAction>
   ) {
     this.state = state;
     this.dispatch = dispatch;
@@ -25,17 +26,12 @@ export class TransactionService {
     this.accountService = accountService;
   }
 
-  addTransaction(transaction: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>): Transaction {
-    const newTransaction: Transaction = {
-      ...transaction,
-      id: crypto.randomUUID(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+  addTransaction(transaction: Omit<ITransaction, 'id' | 'createdAt' | 'updatedAt'>): Transaction {
+    const newTransaction = Transaction.create(transaction);
 
     this.dispatch({
       type: 'ADD_TRANSACTION',
-      payload: newTransaction,
+      payload: newTransaction.toJSON(),
     });
 
     // Update account balance

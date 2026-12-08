@@ -1,3 +1,4 @@
+import type { Dispatch } from 'react';
 import type { AppState, AppAction, Budget as IBudget } from '../../shared/types';
 import { Budget } from './Budget';
 import type { TransactionService } from '../transaction/TransactionService';
@@ -13,11 +14,11 @@ export interface BudgetAlert {
 export class BudgetService {
   private transactionService?: TransactionService;
   state: AppState;
-  dispatch: React.Dispatch<AppAction>;
+  dispatch: Dispatch<AppAction>;
 
   constructor(
     state: AppState,
-    dispatch: React.Dispatch<AppAction>
+    dispatch: Dispatch<AppAction>
   ) {
     this.state = state;
     this.dispatch = dispatch;
