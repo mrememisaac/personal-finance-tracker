@@ -483,3 +483,28 @@ Typical reasons: text the component no longer renders (`/Fund/`, `Recent Achieve
 (`Found multiple elements with the text: Savings Account`), and `Cannot read properties of undefined (reading 'type')`.
 Also still open: one `App.test.tsx` mobile-nav test (select display value) and **T8 corrected** — the suite does not
 hang (a single file runs in 4s); it was slow because ~240 failing `waitFor` calls each burned their timeout.
+
+### Session 4 — the lint gate is real (Phase 1c, B3/B5/B6)
+
+`pnpm lint` went from **170 errors** to **0 errors / 3 warnings (exit 0)** without turning a single
+production rule off globally. What changed:
+
+| Change | Why |
+|--------|-----|
+| `worker/**` ignored | Legacy Workers Sites entry point, dead code (dependency not installed). Deletion still needs sign-off — tracked in A5. |
+| Scoped override: tests, `test/setup.ts`, `src/test/**`, `src/slices/testing/**` | Test doubles and jsdom polyfills legitimately need `any` and unused locals. Production files keep both rules. |
+| Scoped override: `ChartsSection.tsx` | chart.js callback params are per-chart-type generics (object for line/bar, number for pie); typing every formatter needs a chart-type parameter for no runtime benefit. One file, documented. |
+| Scoped override: 3 provider modules | `AppContext`, `AccessibilityProvider`, `AuthContext` export their consumer hook beside the provider. Splitting them touches every importer — tracked with Phase 3. |
+| `no-unused-vars` options | `ignoreRestSiblings` (the `const { omit, ...rest }` idiom) and `caughtErrors: 'none'` — precision, not relaxation. |
+| 60+ real fixes | `as any` → typed sort values, `unknown` at boundaries, typed container `handleSubmit`s, removed unused imports, `Object.prototype.hasOwnProperty.call`, real `Performance` typing instead of `NodeJS.Timeout` in browser code. |
+| Service hooks extracted | `ServiceContext.ts` + `useServices.ts` — a component file must only export components (react-refresh), and the 7 hooks were invisible to the app anyway (A1). |
+
+**CI (B5/B6):** `pnpm/action-setup@v2` with `version: '20'` (no such pnpm) replaced by `@v4` pinned to
+`12.23.0`; `actions/setup-node` now reads `.node-version`; `pnpm install --frozen-lockfile`; a **Lint** step was
+added (it never existed); the duplicated `pnpm build` and the stale `feature/landing-page` trigger are gone;
+`engines.node` declares `>=20 <21`.
+
+**Deliberately not done:** a `packageManager` field — pnpm 12 then adds *itself* to the lockfile (180 lines of
+`@pnpm/exe` packages). The version is pinned in CI instead, with a comment explaining why.
+
+**Still open from Phase 1:** the a11y gate remains hollow (Y2) — it audits an empty `<div id="root">`.
