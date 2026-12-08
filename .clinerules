@@ -1,0 +1,126 @@
+# Personal Finance Tracker — Cline Rules
+
+## What this app is (read first)
+A **client-side** personal-finance SPA: React 19 + Vite + TypeScript, organised as Vertical Slices, published as static files on **Cloudflare Pages**.
+
+There is **no backend in this repo**: no API routes, no server framework, no database, no ORM, no auth server, and no network calls (`fetch`/`axios` appear nowhere in `src/`). Balances, budget progress and reports are all computed in the browser.
+
+So: do **not** add Hono/Express handlers, Drizzle or any ORM, SQL, a `src/routes/`, `migrations/` or `drizzle/` directory, cart/checkout/payment-webhook logic, or admin RBAC routes. Earlier versions of this file described exactly those things from a different project — they are not part of this one.
+
+## Stack (verified against package.json — don't guess)
+- **UI**: React 19.1, react-dom 19.1, lucide-react 0.469, chart.js 4.5 + react-chartjs-2 5.3
+- **Build/lang**: TypeScript ~5.8 (`strict`), Vite 7.1 (`@` → `/src` alias), Tailwind CSS 3.4 + PostCSS + Autoprefixer
+- **Test**: Vitest 3.2 (jsdom, globals) + @testing-library/react 16 + jest-dom + user-event 14
+- **Lint**: ESLint 9 **flat config** (`eslint.config.js`) + typescript-eslint + react-hooks + react-refresh
+- **Hosting**: Cloudflare **Pages** — `wrangler.toml` has `pages_build_output_dir = "dist"`, `compatibility_date = "2024-01-01"`; SPA fallback lives in `public/_redirects`
+- **Toolchain**: **pnpm**, Node 20 (`.node-version` + CI)
+
+## Commands (package.json is the source of truth)
+- `pnpm dev` — Vite dev server
+- `pnpm build` — `tsc -b && vite build` (type-checks all three tsconfig projects)
+- `pnpm test:run` — single-shot Vitest (prefer this over watch mode)
+- `pnpm test -- --run`, `pnpm test:ui`
+- `pnpm lint` — ESLint flat config
+- `pnpm a11y:landing` — axe audit of `dist/index.html` (needs `pnpm build` first)
+- `pnpm deploy` — build + `wrangler pages deploy dist`
+- `pnpm pages:dev` — serve built `dist` locally
+
+A change is only done when `pnpm build`, `pnpm test:run` and `pnpm lint` pass — that is exactly what `.github/workflows/ci.yml` runs (plus the a11y audit).
+
+## Architecture: Vertical Slices (VSA) — follow it
+- Features live in `src/slices/<feature>/`: `<Feature>.ts` (domain class), `<Feature>Service.ts`, `components/`, `services/`, `__tests__/`, `index.ts` barrel. Current slices: `accounts`, `auth`, `budget`, `dashboard`, `goals`, `reports`, `testing`, `transaction`.
+- Cross-cutting code lives in `src/shared/` (`components`, `context`, `hooks`, `services`, `types`, `utils`, `styles`, `constants`). App shell (`App.tsx`, `Navigation`, `ErrorBoundary`) lives in `src/app/`.
+- **Slices must not import each other.** All cross-slice wiring happens in `src/app/ServiceIntegration.tsx` through `setXService(...)`. Import a slice via its barrel (`from '../slices/budget'`), not deep paths — deep imports only inside the same slice.
+- State: `src/shared/context/AppContext.tsx` — `useReducer` over `AppState` with a discriminated-union `AppAction` (`ADD_/UPDATE_/DELETE_<ENTITY>`) declared in `src/shared/types`. Add a new action there, never mutate state in place.
+- Services are classes reached through `ServiceProvider` / the `useServices()` hooks. Components don't reach into reducer internals; persistence goes through a service (the one deliberate exception today is the accessibility preference in `AccessibilityProvider`).
+- **Current reality (do not copy it):** every slice has *two* service classes (`<X>Service.ts` and `services/<X>Service.ts`) with different constructors, components instantiate services locally instead of using the DI hooks, and the DI graph is only exercised by `CrossSliceIntegration.test.tsx`. Treat `services/<X>Service.ts` as the canonical variant, prefer the hooks over `new`, and never add a third copy. The consolidation is tracked in `.github/ISSUES/2026-12-08-remediation-plan.md`.
+- Components come in pairs: `XContainer.tsx` wires state/services, `X.tsx` is presentational and props-only. A new feature is a new slice with a barrel export — not a new folder under `src/components`.
+
+## Domain & code conventions
+- Domain models are **classes** with computed getters (`formattedBalance`, `percentage`, `status`), `static validate()`, `static create()`, `update()`, `toJSON()`, `clone()`. Extend this pattern; do not add zod/yup or rewrite models as plain objects.
+- Validation always returns `ValidationResult` = `{ isValid: boolean; errors: string[] }` from `src/shared/types`.
+- Money: `number` amounts plus an ISO currency code; format only via `formatCurrency()` (`src/shared/utils`) or the model's `formatted*` getter — never hand-build `$` strings in JSX. Round to cents before summing or comparing.
+- Dates are real `Date` objects in the domain; `StorageService` round-trips them via the `__type: 'Date'` replacer/reviver — keep that when persisting new fields.
+- Reuse `src/shared/utils` (`formatDate`, `debounce`, `sortBy`, `groupBy`, `sumBy`, `clamp`, `formatPercentage`, …) before writing a helper.
+- IDs: `crypto.randomUUID()`. Type-only imports use `import type` (codebase-wide convention).
+- `tsconfig.app.json` sets **`erasableSyntaxOnly: true`**: no `enum`, no `namespace`, no constructor parameter properties (`constructor(private x: T)`). Use `as const` objects + unions and explicit field assignment.
+- ESLint enforces `react-refresh/only-export-components`: component files export only components (move helpers/constants to sibling modules).
+- `src/` is linted with **browser globals only** — no `process`, `fs`, `path` or Node built-ins in app code.
+- Styling: Tailwind utility classes in TSX; larger/animated styles in `src/shared/styles/*.css`. Icons from `lucide-react`, charts from `chart.js` + `react-chartjs-2`. No second CSS framework, no styled-components.
+
+## Accessibility is a requirement, not a nicety
+The repo ships `AccessibilityProvider`, `AccessibilitySettings`, `SkipLink` and a CI axe audit — keep it green.
+- Semantic HTML first; `aria-*` only where semantics can't express it; everything interactive is keyboard reachable with a visible focus state; icon-only buttons need an accessible name.
+- Respect the accessibility settings (font size/contrast) and never remove a focus outline without a replacement.
+- Charts need a text alternative (summary/table), not just canvas pixels.
+- Touching `LandingPage` or the shared layout means running `pnpm build && pnpm a11y:landing`.
+
+## Testing (Vitest + Testing Library)
+- Tests live beside the code: `Foo.test.ts` next to `Foo.ts` for models/services; `components/__tests__/Foo.test.tsx` for UI. Match the neighbouring file, don't invent a new layout.
+- Import helpers explicitly — `import { describe, it, expect, vi, beforeEach } from 'vitest'` — even though `globals: true` is configured. UI tests use `@testing-library/react` (`render`, `screen`, `waitFor`) and `@testing-library/user-event` for interaction.
+- Config lives in `vite.config.ts`: `environment: 'jsdom'`, `setupFiles: './test/setup.ts'`. `test/setup.ts` polyfills `URL.createObjectURL`, `localStorage` and `crypto`; `src/test/setup.ts` adds jest-dom + `crypto.randomUUID`. Do not add a third setup file — extend the existing one.
+- UI tests that render app-aware components must wrap them in the real providers (`AppProvider`, `AuthProvider`, `ServiceProvider`) and stub services with `vi.mock('../../services/AccountService', …)` (see `AccountForm.test.tsx`).
+- `tsconfig.app.json` excludes `*.test.ts(x)`; `tsconfig.test.json` type-checks them — keep new tests inside `src/`.
+- Never delete, `.skip` or weaken an existing test to get green. Fix the code or the test's false assumption.
+- Keep tests deterministic: several services simulate latency with `setTimeout` (e.g. `AuthService` 1–1.5s) — use `vi.useFakeTimers()` or `waitFor` with a generous explicit timeout, and give the suite enough time so slow runs don't produce phantom failures.
+- Assert user-visible behaviour (roles, labels, text), not implementation details or huge snapshots.
+
+## Security for a browser-only finance app
+With no server, the browser is the entire trust boundary. Before implementing, model the threats: what does a tampered `localStorage` entry, a hand-edited import file, or a crafted URL do?
+1. **Persisted and imported data is hostile input.** Read it only through `StorageService.loadData()` / `importData()` (structure check in `isValidStorageData` + version migration). Never `JSON.parse` untrusted strings into state elsewhere, and never trust imported amounts/balances/timestamps — recompute derived values (account balance from transactions, budget spend from transactions).
+2. **`SimpleEncryption` (XOR + base64) is obfuscation, not encryption.** Never call it secure, never store credentials/secrets with it, and don't ship a privacy claim because of it. Real confidentiality is a design decision to raise first.
+3. **Nothing in `src/` or `public/` is private.** Everything bundled ships to every visitor; `import.meta.env.VITE_*` values are public by definition. Secrets belong in Cloudflare (`[vars]`/secrets) — never in the repo, `.env` files or the bundle.
+4. **Auth is a demo, not an auth system.** `AuthService` accepts any well-formed email/password, derives the user id from the email (`btoa`) and keeps a plaintext session in `localStorage`. Never store passwords, never treat the local session as proof of identity, and remember `ProtectedRoute` is client-side routing only. Real auth must be server-side (hashed passwords, HttpOnly cookies, server-enforced ownership) and gets its own spec.
+5. **XSS:** React escapes by default and there is no `dangerouslySetInnerHTML` anywhere. Keep it that way — no `innerHTML`, no `eval`, no user text interpolated into `style`/`href`/`src` without validation. Descriptions, categories, tags and imported JSON are all user-controlled text.
+6. **CSV export** (`TransactionService.exportToCSV`) must keep escaping embedded quotes **and** neutralise spreadsheet formula injection: prefix `'` when a field starts with `=`, `+`, `-`, `@`, tab or CR. Finance exports get opened in Excel/Sheets.
+7. **IDOR / replay / price tampering only matter once a backend exists.** If one is added: recompute totals server-side, authorise ownership on every read and write, verify webhook HMAC signatures before trusting a payment, use idempotency keys, and never accept amounts or balances from the client.
+8. Don't log sensitive data (amounts, account names, session payloads) outside local debugging.
+
+## Dependencies (pnpm — keep the surface small)
+1. Is it maintained? (last release, open issues, does the author respond)
+2. What does it pull in? `pnpm why <pkg>` before and after; check bundle-size impact.
+3. Can we do it in less code? The formatters/validators (`src/shared/utils`), `useToast`, `VirtualizedList`, `ErrorBoundary` and the a11y tooling were hand-written — extend them instead of importing a library.
+4. If we must add it: `pnpm add`, then `pnpm audit --prod --audit-level=moderate`. Never hand-edit `pnpm-lock.yaml`, and never `pnpm install --force`/`--no-frozen-lockfile` to "fix" a lockfile.
+- Prefer what is already installed (chart.js, react-chartjs-2, lucide-react, Testing Library) over a new equivalent. No second state manager, router, form library, date library or CSS framework without an explicit decision.
+- **Snyk is not configured in this repo** (no `.snyk`, no workflow), so `pnpm audit` + the CI build are today's gate. If Snyk is added, fix everything it reports before committing.
+
+## Cloudflare Pages rules
+- Output is `dist/` (`pages_build_output_dir`); it is gitignored and never committed.
+- Client-side routing depends on `public/_redirects` containing `/* /index.html 200`. Don't remove it; put real static routes above the catch-all if ever needed.
+- `.cfignore` keeps `.github/`, `.kiro/`, tests and caches out of the upload — add any new large dev-only directory there too.
+- `compatibility_date = "2024-01-01"`: don't lean on newer runtime features (or bump the date deliberately, in its own commit).
+- `worker/index.ts` is a **legacy Workers Sites entry point** (`@cloudflare/kv-asset-handler`, which isn't even installed, and it's referenced by no tsconfig or by `wrangler.toml`). Don't build on it or "fix" it silently — Pages serves the app. Ask before deleting it.
+- Stay bundle-conscious: lazy-load heavy slices the way `ProtectedRoute` does with `lazy(() => import('../../shared/components/LandingPage'))`.
+
+## Git & change hygiene
+- `main` is trunk and CI gates push/PR. Work on a feature branch; don't commit to `main` directly unless asked.
+- Pull the latest code before editing to avoid merge conflicts.
+- Keep a PR to one concern; never bundle dependency upgrades or formatting sweeps with feature work.
+- Never commit `node_modules`, `dist`, `.wrangler`, `.env*` or `.dev.vars`; remember `wrangler.toml` `[vars]` is plaintext.
+
+## Token & cost rules
+- Prefer targeted edits over rewriting whole files; read only the files the task needs (`.clineignore` already hides lockfiles and build output).
+- Don't regenerate `pnpm-lock.yaml`, `dist/` or docs unless the task requires it.
+- Skip the large historical docs (`VSA.md`, `FIX_SUMMARY.md`, `blogs/`, `.kiro/specs/**`, `.github/ISSUES/**`) unless the task is about them — read just the section you need.
+
+## Peak-hour cost guardrail
+- DeepSeek peak hours: Mon–Fri 02:00–05:00 and 07:00–11:00 WAT (01:00–04:00 and 06:00–10:00 UTC).
+- Run `date -u` once at the start of a new task.
+- If inside those windows, pause immediately, warn that peak pricing is active, and ask whether to proceed before editing files or running heavy commands (`build`, full test suite).
+
+## Command scope
+- Run commands only inside this project directory; don't touch files outside it.
+- No `sudo`, no global installs (`-g`), no `git push --force` on `main`, and no `wrangler pages deploy` unless asked to deploy.
+
+## Known gaps (state them, don't paper over them)
+- **Measured baseline (2026-12-08, executed):** `pnpm build` **green** (660 kB main chunk — over the 500 kB warning), `pnpm lint` **red** (170 errors, `no-explicit-any` dominant), `pnpm test:run` **red** (77 failing assertions after fixing the jest-dom setup and five default-vs-named imports; the suite also never reaches a summary line), `pnpm a11y:landing` runs but audits an empty `<div id="root">` so its "0 violations" is meaningless. The earlier prediction that `tsc` fails on `TS2686`/`TS2740` was **wrong** — both constructs compile. Details: `.github/ISSUES/2026-12-08-remediation-plan.md` §12.
+- Every slice has **two** service classes with different constructors and both are instantiated (`ServiceIntegration.tsx` vs. components). The DI hooks are consumed only by `CrossSliceIntegration.test.tsx`. Canonical variant = `services/<X>Service.ts`.
+- **`TestDashboard` is rendered unconditionally in production** (`App.tsx:165`) and its `TestService` writes empty arrays to the real `personal-finance-data` key — it will wipe user data as soon as persistence lands.
+- `StorageService` fails **open** (`encrypt()` returns plaintext on error) and fails **silent** (`loadData()` returns empty defaults on any parse failure); `isValidStorageData(data: any)` is a shallow `Array.isArray` check, not a schema.
+- `axe-core` is imported by `scripts/a11y-landing.js` but **not declared** in `package.json`, so `pnpm a11y:landing` cannot run; and it audits `dist/index.html`, which is an empty `<div id="root">` shell.
+- Charts in `reports/` and `dashboard/` have **no text alternative** (no `role="img"`, `aria-label`, or data table).
+- App state is **in-memory React Context**: `StorageService` (localStorage persistence/backup/export) exists but is only used by `TestService` and tests — persistence is not wired into the reducer yet. Wiring it is a feature, not a drive-by refactor.
+- `AuthService` has no server; sessions expire client-side only, and `README.md` currently overstates this as "secure login".
+- `README.md` still claims "React 18" while `package.json` pins React 19 — trust `package.json` and fix the docs when you touch them.
+- The per-slice `README.md` files document APIs that don't exist (`initialBalance`, `institution`, `canWithdraw`, `displayName`). `worker/index.ts` is dead code.
+- `.node-version` and CI use Node 20; a local sandbox may run newer Node — don't adopt syntax that only works on the newer one.
