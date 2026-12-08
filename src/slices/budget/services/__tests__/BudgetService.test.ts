@@ -117,7 +117,8 @@ describe('BudgetService', () => {
       const updatedBudget = budgetService.updateBudget('budget1', { limit: 250 });
 
       expect(updatedBudget.limit).toBe(250);
-      expect(updatedBudget.updatedAt.getTime()).toBeGreaterThan(budget!.createdAt.getTime());
+      // >= not >: an update that lands in the same millisecond is still an update
+      expect(updatedBudget.updatedAt.getTime()).toBeGreaterThanOrEqual(budget!.createdAt.getTime());
     });
 
     it('should throw error when updating non-existent budget', () => {
